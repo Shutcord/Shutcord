@@ -20,6 +20,7 @@ import "./fixDiscordBadgePadding.css";
 
 import { _getBadges, BadgePosition, BadgeRarity, BadgeUserArgs, DirectoryBadge, ProfileBadge } from "@api/Badges";
 import { Settings } from "@api/Settings";
+import { accountFetch } from "@api/ShutcordAccount";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { Flex } from "@components/Flex";
 import { Heart } from "@components/Heart";
@@ -28,6 +29,7 @@ import { Paragraph } from "@components/Paragraph";
 import DonateButton from "@components/settings/DonateButton";
 import { openContributorModal } from "@components/settings/tabs";
 import { LOGO_IMAGE } from "@components/settings/tabs/shutcord/art";
+import { confirmOpenBadgeLink, openBadgeManager } from "@components/ShutcordBadgeManager";
 import { Text } from "@components/Text";
 import { SHUTCORD_API } from "@shared/api";
 import { Devs } from "@utils/constants";
@@ -36,6 +38,7 @@ import { Logger } from "@utils/Logger";
 import { Margins } from "@utils/margins";
 import { shouldShowContributorBadge } from "@utils/misc";
 import { listSponsorIds, resolveCustomBadges, resolveSponsorBadges, resolveSponsorTierNames, SponsorBadge, SponsorsFile } from "@utils/sponsors";
+import { setBadgeReload, setSponsorData } from "@utils/sponsorState";
 import definePlugin from "@utils/types";
 import { ContextMenuApi, Menu, Modal, openModal, showToast, UserStore } from "@webpack/common";
 
@@ -70,6 +73,7 @@ async function loadBadges(noCache = false) {
         const source = SHUTCORD_API || "https://raw.githubusercontent.com/Shutcord/Shutcord/main";
         const data: SponsorsFile = await fetch(`${source}/sponsors.json`, init)
             .then(r => r.json());
+        setSponsorData(data);
         DonorBadges = resolveSponsorBadges(data, SHUTCORD_API ? [new URL(SHUTCORD_API).hostname] : []);
         CustomBadges = resolveCustomBadges(data, SHUTCORD_API ? [new URL(SHUTCORD_API).hostname] : []);
         SponsorIds = listSponsorIds(data);
@@ -100,9 +104,14 @@ function toDirectoryBadge(b: ProfileBadge, userId: string): DirectoryBadge {
     };
 }
 
-function hideBadge(id: string, name: string) {
-    Settings.hiddenBadges = { ...Settings.hiddenBadges, [id]: name };
-    showToast({ text: `Hid "${name}". You can show it again in Shutcord settings`, variant: "success" });
+async function hideBadgeForEveryone(url: string, name: string) {
+    try {
+        await accountFetch("/me/badges", { method: "POST", body: JSON.stringify({ url, hidden: true }) });
+        await loadBadges(true);
+        showToast({ text: `Hid "${name}" from everyone. Bring it back from Shutcord settings or the website`, variant: "success" });
+    } catch (e: any) {
+        showToast({ text: e.message, variant: "critical" });
+    }
 }
 
 function BadgeContextMenu({ badge }: { badge: Omit<ProfileBadge, "id"> & BadgeUserArgs; }) {
@@ -123,11 +132,18 @@ function BadgeContextMenu({ badge }: { badge: Omit<ProfileBadge, "id"> & BadgeUs
                     leadingAccessory={{ type: "icon", icon: CopyIcon }}
                 />
             )}
-            {isOwn && id && (
+            {isOwn && id && /^shutcord_(donor|custom)_badge_/.test(id) && badge.iconSrc && (
                 <Menu.MenuItem
                     id="sc-badge-hide"
-                    label="Hide Badge"
-                    action={() => hideBadge(id, badge.description ?? id)}
+                    label="Hide Badge From Everyone"
+                    action={() => hideBadgeForEveryone(badge.iconSrc!, badge.description ?? id)}
+                />
+            )}
+            {isOwn && (
+                <Menu.MenuItem
+                    id="sc-badge-manage"
+                    label="Manage Shutcord Badges"
+                    action={openBadgeManager}
                 />
             )}
             {badge.iconSrc && (
@@ -218,6 +234,7 @@ export default definePlugin({
     userProfileBadge: ContributorBadge,
 
     async start() {
+        setBadgeReload(() => loadBadges(true));
         await loadBadges();
 
         clearInterval(intervalId);
@@ -225,6 +242,7 @@ export default definePlugin({
     },
 
     async stop() {
+        setBadgeReload(undefined);
         clearInterval(intervalId);
         DirectoryBadges = {};
     },
@@ -233,11 +251,7 @@ export default definePlugin({
         if (!profile) return [];
 
         try {
-            const badges = _getBadges(profile);
-            if (profile.userId !== UserStore.getCurrentUser()?.id) return badges;
-
-            const hidden = Settings.hiddenBadges;
-            return badges.filter(b => !(b.id in hidden));
+            return _getBadges(profile);
         } catch (e) {
             new Logger("BadgeAPI#getBadges").error(e);
             return [];
@@ -295,6 +309,7 @@ export default definePlugin({
             rarity: BadgeRarity.RARE,
             position: BadgePosition.START,
             props: { style: { borderRadius: "50%", transform: "scale(0.9)" } },
+            onClick: badge.link ? () => confirmOpenBadgeLink(badge.link!) : undefined,
             onContextMenu(event, badge) {
                 ContextMenuApi.openContextMenu(event, () => <BadgeContextMenu badge={badge} />);
             },
@@ -332,6 +347,8 @@ export default definePlugin({
                     ContextMenuApi.openContextMenu(event, () => <BadgeContextMenu badge={badge} />);
                 },
                 onClick() {
+                    if (badge.link) return confirmOpenBadgeLink(badge.link);
+
                     openModal(props => (
                         <ErrorBoundary noop onError={() => {
                             props.onClose();

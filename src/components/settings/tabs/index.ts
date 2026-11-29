@@ -7,6 +7,7 @@
 import "./styles.css";
 
 export * from "./BaseTab";
+export { default as CustomBadgesTab } from "./customBadges";
 export { default as PatchHelperTab } from "./patchHelper";
 export { default as PluginsTab } from "./plugins";
 export { EnabledPluginsTab } from "./plugins";

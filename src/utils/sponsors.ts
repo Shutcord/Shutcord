@@ -17,6 +17,8 @@ export interface SponsorBadge {
     tooltip?: string;
     /** Image URL, must be hosted on raw.githubusercontent.com or cdn.discordapp.com */
     badge: string;
+    /** Opens after a confirmation when the badge is clicked */
+    link?: string;
     /** Set to 1 if a "@2x" version of the image sits next to it */
     "2"?: 1;
 }

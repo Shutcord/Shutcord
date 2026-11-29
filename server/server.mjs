@@ -73,12 +73,15 @@ const sign = s => createHmac("sha256", SECRET).update(s).digest("hex");
 const safeEq = (a, b) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 
 const makeSession = id => { const exp = Date.now() + 30 * 864e5; return `${id}.${exp}.${sign(id + "." + exp)}`; };
+const bearerOf = req => /^Bearer\s+(\S+)$/i.exec(req.headers.authorization || "")?.[1];
 function readSession(req) {
     const m = /(?:^|;\s*)sc_session=([^;]+)/.exec(req.headers.cookie || "");
-    const [id, exp, sig] = (m?.[1] || "").split(".");
+    const [id, exp, sig] = (bearerOf(req) ?? m?.[1] ?? "").split(".");
     if (!id || !exp || !sig || !ID.test(id) || Number(exp) < Date.now() || !safeEq(sig, sign(id + "." + exp))) return null;
     return id;
 }
+// cookies need the extra header as protection against other websites, a bearer token does not
+const csrfOk = req => !!bearerOf(req) || req.headers["x-requested-with"] === "shutcord";
 
 const hits = new Map();
 function limited(req, max = 60) {
@@ -171,6 +174,26 @@ function publicSponsors() {
     return JSON.stringify(d);
 }
 
+function cleanLink(v) {
+    const t = String(v ?? "").trim();
+    if (!t) return { link: undefined };
+    try {
+        const u = new URL(t);
+        if (u.protocol !== "https:" || t.length > 300) throw 0;
+        return { link: u.toString() };
+    } catch { return { error: "the link must start with https:// and be under 300 characters" }; }
+}
+
+function slotInfo(id) {
+    const d = readJson(F.sponsors), s = d.sponsors?.[id], tier = s && d.tiers?.[s.tier];
+    return {
+        whitelisted: !!tier && tier.badges > 0,
+        tier: tier?.name ?? null,
+        slots: tier?.badges ?? 0,
+        items: (s?.badges ?? []).map((b, index) => ({ index, badge: b.badge, tooltip: b.tooltip || "", link: b.link || "" }))
+    };
+}
+
 function badgesOf(id) {
     const d = readJson(F.sponsors), hidden = hiddenFor(id);
     const row = (kind, b) => ({ kind, url: b.badge, tooltip: b.tooltip || "", hidden: hidden.has(b.badge) });
@@ -217,7 +240,7 @@ const server = createServer(async (req, res) => {
     try {
         const url = new URL(req.url, PUBLIC_URL);
         const path = url.pathname;
-        if (req.method === "OPTIONS") return send(res, 204, "", { "access-control-allow-methods": "GET,POST,PUT,DELETE", "access-control-allow-headers": "authorization,content-type" });
+        if (req.method === "OPTIONS") return send(res, 204, "", { "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE", "access-control-allow-headers": "authorization,content-type" });
         if (limited(req, req.method === "GET" ? 240 : 40)) return send(res, 429, { error: "slow down" });
 
         // public
@@ -307,6 +330,11 @@ const server = createServer(async (req, res) => {
                 if (!item) return send(res, 404, { error: "badge not found" });
                 const b = await body(req, 3_000_000);
                 if (typeof b.tooltip === "string") item.tooltip = b.tooltip.slice(0, 60);
+                if (typeof b.link === "string") {
+                    const l = cleanLink(b.link);
+                    if (l.error) return send(res, 400, { error: l.error });
+                    if (l.link) item.link = l.link; else delete item.link;
+                }
                 if (b.data) {
                     const r = storeBadgeImage(Buffer.from(String(b.data), "base64"), (pm[1] ? "" : "c-") + id);
                     if (r.error) return send(res, 400, { error: r.error });
@@ -457,12 +485,78 @@ const server = createServer(async (req, res) => {
                 return send(res, 200, { id, profile: all[id] ?? {} });
             }
         }
+        if (path === "/auth/config") return send(res, 200, { clientId: CLIENT_ID, redirectUri: PUBLIC_URL + "/callback" });
+        if (path === "/auth/client" && req.method === "POST") {
+            if (!CLIENT_ID || !CLIENT_SECRET) return send(res, 503, { error: "login is not set up on this server" });
+            const b = await body(req, 2000);
+            const tok = await fetch(DISCORD_API + "/oauth2/token", {
+                method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+                body: new URLSearchParams({ client_id: CLIENT_ID, client_secret: CLIENT_SECRET, grant_type: "authorization_code", code: String(b.code || ""), redirect_uri: PUBLIC_URL + "/callback" })
+            }).then(r => r.json());
+            if (!tok.access_token) return send(res, 400, { error: "Discord refused the login" });
+            const me = await fetch(DISCORD_API + "/users/@me", { headers: { authorization: "Bearer " + tok.access_token } }).then(r => r.json());
+            if (!ID.test(me.id || "")) return send(res, 400, { error: "could not read your Discord ID" });
+            rememberUser(me);
+            return send(res, 200, { token: makeSession(me.id), id: me.id });
+        }
+        if (path === "/me/account" && req.method === "GET") {
+            const id = readSession(req);
+            if (!id) return send(res, 401, { error: "not logged in" });
+            return send(res, 200, { ...userCard(id), ...slotInfo(id), badges: badgesOf(id) });
+        }
+        const sm = /^\/me\/slots(?:\/(\d+))?$/.exec(path);
+        if (sm) {
+            const id = readSession(req);
+            if (!id) return send(res, 401, { error: "not logged in" });
+            if (!csrfOk(req)) return send(res, 403, { error: "missing header" });
+            const d = readJson(F.sponsors), info = slotInfo(id);
+            if (!info.whitelisted) return send(res, 403, { error: "custom badges are for sponsors" });
+            const s = d.sponsors[id];
+            const b = await body(req, 3_000_000);
+            const l = cleanLink(b.link);
+            if (l.error && typeof b.link === "string") return send(res, 400, { error: l.error });
+
+            if (req.method === "POST" && !sm[1]) {
+                if ((s.badges ?? []).length >= info.slots) return send(res, 400, { error: `you have no free slots (${info.slots})` });
+                const r = storeBadgeImage(Buffer.from(String(b.data || ""), "base64"), id);
+                if (r.error) return send(res, 400, { error: r.error });
+                const item = { tooltip: String(b.tooltip || info.tier).slice(0, 60), badge: r.url };
+                if (l.link) item.link = l.link;
+                (s.badges ??= []).push(item);
+                writeJson(F.sponsors, d);
+                return send(res, 200, { ...slotInfo(id), badges: badgesOf(id) });
+            }
+            const item = sm[1] !== undefined ? s.badges?.[Number(sm[1])] : undefined;
+            if (!item) return send(res, 404, { error: "badge not found" });
+            if (req.method === "PATCH") {
+                if (typeof b.tooltip === "string") item.tooltip = b.tooltip.slice(0, 60);
+                if (typeof b.link === "string") { if (l.link) item.link = l.link; else delete item.link; }
+                if (b.data) {
+                    const r = storeBadgeImage(Buffer.from(String(b.data), "base64"), id);
+                    if (r.error) return send(res, 400, { error: r.error });
+                    const hidden = readJson(F.hidden);
+                    if (hidden[id]?.includes(item.badge)) { hidden[id] = hidden[id].map(u => u === item.badge ? r.url : u); writeJson(F.hidden, hidden); }
+                    dropBadgeFile(item.badge);
+                    item.badge = r.url;
+                }
+                writeJson(F.sponsors, d);
+                return send(res, 200, { ...slotInfo(id), badges: badgesOf(id) });
+            }
+            if (req.method === "DELETE") {
+                const [gone] = s.badges.splice(Number(sm[1]), 1);
+                dropBadgeFile(gone.badge);
+                const hidden = readJson(F.hidden);
+                if (hidden[id]) { hidden[id] = hidden[id].filter(u => u !== gone.badge); if (!hidden[id].length) delete hidden[id]; writeJson(F.hidden, hidden); }
+                writeJson(F.sponsors, d);
+                return send(res, 200, { ...slotInfo(id), badges: badgesOf(id) });
+            }
+        }
         if (path === "/me/badges") {
             const id = readSession(req);
             if (!id) return send(res, 401, { error: "not logged in" });
             if (req.method === "GET") return send(res, 200, { badges: badgesOf(id) });
             if (req.method === "POST") {
-                if (req.headers["x-requested-with"] !== "shutcord") return send(res, 403, { error: "missing header" });
+                if (!csrfOk(req)) return send(res, 403, { error: "missing header" });
                 const b = await body(req, 2000);
                 const mine = badgesOf(id);
                 if (!mine.some(x => x.url === b.url)) return send(res, 404, { error: "that badge is not yours" });
@@ -520,10 +614,10 @@ const nm=id=>D.names&&D.names[id]?D.names[id]:null;
 const who=id=>'<b>'+esc(nm(id)||id)+'</b>'+(nm(id)?' <small>'+esc(id)+'</small>':'');
 let Q='',MATCH=new Set();const hit=(id,extra)=>!Q||MATCH.has(id)||(id+' '+(nm(id)||'')+' '+((D.handles&&D.handles[id])||'')+' '+(extra||'')).toLowerCase().includes(Q);
 function badgeRow(b,base,paren){const r=document.createElement('div');r.className='row';const im=document.createElement('img');im.className='b';im.src=b.badge;
-const tt=document.createElement('input');tt.value=b.tooltip||'';tt.placeholder='tooltip';tt.size=16;const f=document.createElement('input');f.type='file';f.accept='image/*';f.title='Replace the image';
+const tt=document.createElement('input');tt.value=b.tooltip||'';tt.placeholder='tooltip';tt.size=16;const lk=document.createElement('input');lk.value=b.link||'';lk.placeholder='link (optional)';lk.size=20;const f=document.createElement('input');f.type='file';f.accept='image/*';f.title='Replace the image';
 const sv=document.createElement('button');sv.textContent='Save';sv.title='Save the tooltip and/or the new image';
-sv.onclick=()=>{const file=f.files[0];const go=data=>run(()=>api(base,'PATCH',{tooltip:tt.value,data}));if(!file)return go();const fr=new FileReader();fr.onload=()=>go(fr.result.split(',')[1]);fr.readAsDataURL(file)};
-const x=document.createElement('button');x.className='x';x.textContent='Remove';x.onclick=()=>confirm('Remove this badge?')&&run(()=>api(base,'DELETE'));r.append(im,tt,f,sv,x);return r}
+sv.onclick=()=>{const file=f.files[0];const go=data=>run(()=>api(base,'PATCH',{tooltip:tt.value,link:lk.value,data}));if(!file)return go();const fr=new FileReader();fr.onload=()=>go(fr.result.split(',')[1]);fr.readAsDataURL(file)};
+const x=document.createElement('button');x.className='x';x.textContent='Remove';x.onclick=()=>confirm('Remove this badge?')&&run(()=>api(base,'DELETE'));r.append(im,tt,lk,f,sv,x);return r}
 function badgeRowSafe(b,base){const r=badgeRow(b,base);const im=r.querySelector('img');im.title=b.badge;im.onerror=()=>{im.style.opacity='.3';im.alt='image missing'};return r}
 function draw(){$('app').hidden=false;$('tier').innerHTML=Object.entries(D.tiers).map(([k,t])=>'<option value='+k+'>'+esc(t.name)+' ($'+t.usd+', '+t.badges+' badges)</option>').join('');
 $('clist').innerHTML='';$('list').innerHTML='';
