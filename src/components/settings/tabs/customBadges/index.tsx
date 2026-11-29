@@ -1,0 +1,116 @@
+/*
+ * Shutcord, a Discord client mod
+ * Copyright (c) 2025 Vendicated and contributors
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
+
+import { AccountInfo, accountFetch, fileToBase64, SlotItem } from "@api/ShutcordAccount";
+import { Button } from "@components/Button";
+import { Heading } from "@components/Heading";
+import { Paragraph } from "@components/Paragraph";
+import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
+import { reloadBadges } from "@utils/sponsorState";
+import { showToast, TextInput, useEffect, useRef, useState } from "@webpack/common";
+
+type Update = (info: AccountInfo) => void;
+
+function SlotRow({ item, onUpdate }: { item: SlotItem | null; onUpdate: Update; }) {
+    const [tooltip, setTooltip] = useState(item?.tooltip ?? "");
+    const [link, setLink] = useState(item?.link ?? "");
+    const [file, setFile] = useState<File | null>(null);
+    const [busy, setBusy] = useState(false);
+    const input = useRef<HTMLInputElement>(null);
+
+    const preview = file ? URL.createObjectURL(file) : item?.badge;
+
+    async function save() {
+        if (!item && !file) return showToast({ text: "Pick an image first", variant: "critical" });
+
+        setBusy(true);
+        try {
+            const data = file ? await fileToBase64(file) : undefined;
+            const info = await accountFetch<AccountInfo>(item ? `/me/slots/${item.index}` : "/me/slots", {
+                method: item ? "PATCH" : "POST",
+                body: JSON.stringify({ tooltip, link, data })
+            });
+            setFile(null);
+            if (!item) { setTooltip(""); setLink(""); }
+            onUpdate(info);
+            reloadBadges();
+            showToast({ text: "Saved", variant: "success" });
+        } catch (e: any) {
+            showToast({ text: e.message, variant: "critical" });
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function remove() {
+        setBusy(true);
+        try {
+            onUpdate(await accountFetch<AccountInfo>(`/me/slots/${item!.index}`, { method: "DELETE" }));
+            reloadBadges();
+        } catch (e: any) {
+            showToast({ text: e.message, variant: "critical" });
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <div style={{ display: "flex", gap: 12, alignItems: "center", padding: "10px 0", flexWrap: "wrap" }}>
+            <div
+                onClick={() => input.current?.click()}
+                style={{
+                    width: 48, height: 48, borderRadius: "50%", cursor: "pointer", flex: "none",
+                    background: preview ? `center / cover url(${preview})` : "var(--background-mod-subtle)",
+                    display: "grid", placeItems: "center", color: "var(--text-muted)"
+                }}
+                title="Click to choose an image"
+            >
+                {!preview && "+"}
+            </div>
+            <input ref={input} type="file" accept="image/*" hidden onChange={e => setFile(e.target.files?.[0] ?? null)} />
+            <div style={{ flex: "1 1 160px" }}>
+                <TextInput placeholder="Name shown on hover" value={tooltip} onChange={setTooltip} maxLength={60} />
+            </div>
+            <div style={{ flex: "2 1 220px" }}>
+                <TextInput placeholder="Link, opens after a confirmation (optional)" value={link} onChange={setLink} />
+            </div>
+            <Button size="small" disabled={busy} onClick={save}>{item ? "Save" : "Add"}</Button>
+            {item && <Button size="small" variant="dangerPrimary" disabled={busy} onClick={remove}>Remove</Button>}
+        </div>
+    );
+}
+
+function CustomBadgesTab() {
+    const [info, setInfo] = useState<AccountInfo | null>(null);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        accountFetch<AccountInfo>("/me/account").then(setInfo).catch(e => setError(e.message));
+    }, []);
+
+    if (error) return <SettingsTab><Paragraph>{error}</Paragraph></SettingsTab>;
+    if (!info) return <SettingsTab><Paragraph>Loading...</Paragraph></SettingsTab>;
+
+    const empty = Math.max(0, info.slots - info.items.length);
+
+    return (
+        <SettingsTab>
+            <Heading>Custom Badges</Heading>
+            <Paragraph style={{ margin: "4px 0 12px" }}>
+                {info.tier} gives you {info.slots} badge slot{info.slots === 1 ? "" : "s"}. {info.items.length} used.
+                Add a link and people who click your badge get asked before it opens.
+            </Paragraph>
+
+            {info.items.map(item => (
+                <SlotRow key={`${item.index}-${item.badge}`} item={item} onUpdate={setInfo} />
+            ))}
+            {empty > 0 && <SlotRow key={`new-${info.items.length}`} item={null} onUpdate={setInfo} />}
+            {empty > 1 && <Paragraph style={{ opacity: 0.7 }}>{empty - 1} more free slot{empty === 2 ? "" : "s"} after this one.</Paragraph>}
+        </SettingsTab>
+    );
+}
+
+export default wrapTab(CustomBadgesTab, "Custom Badges");

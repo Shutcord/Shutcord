@@ -18,12 +18,13 @@
 
 import { definePluginSettings } from "@api/Settings";
 import { BackupRestoreIcon, CloudIcon, MainSettingsIcon, PaintbrushIcon, PatchHelperIcon, PlaceholderIcon, PluginsIcon, UpdaterIcon, VesktopSettingsIcon } from "@components/Icons";
-import { BackupAndRestoreTab, CloudTab, EnabledPluginsTab, PatchHelperTab, PluginsTab, ShutcordTab, ThemesTab, UpdaterTab } from "@components/settings/tabs";
+import { BackupAndRestoreTab, CloudTab, CustomBadgesTab, EnabledPluginsTab, PatchHelperTab, PluginsTab, ShutcordTab, ThemesTab, UpdaterTab } from "@components/settings/tabs";
 import { Devs } from "@utils/constants";
 import { isTruthy } from "@utils/guards";
+import { getTierSlots } from "@utils/sponsorState";
 import definePlugin, { IconProps, OptionType } from "@utils/types";
 import { waitFor } from "@webpack";
-import { React } from "@webpack/common";
+import { React, UserStore } from "@webpack/common";
 import type { ComponentType, PropsWithChildren, ReactNode } from "react";
 
 import gitHash from "~git-hash";
@@ -192,6 +193,12 @@ export default definePlugin({
                 title: "Themes",
                 Component: ThemesTab,
                 Icon: PaintbrushIcon
+            }),
+            getTierSlots(UserStore.getCurrentUser()?.id) > 0 && buildEntry({
+                key: "shutcord_custom_badges",
+                title: "Custom Badges",
+                Component: CustomBadgesTab,
+                Icon: PlaceholderIcon
             }),
             !IS_UPDATER_DISABLED && UpdaterTab && buildEntry({
                 key: "shutcord_updater",

@@ -17,7 +17,7 @@
 */
 
 import { openNotificationLogModal } from "@api/Notifications/notificationLog";
-import { Settings, useSettings } from "@api/Settings";
+import { useSettings } from "@api/Settings";
 import { Button } from "@components/Button";
 import { Divider } from "@components/Divider";
 import { FormSwitch } from "@components/FormSwitch";
@@ -29,6 +29,7 @@ import { SpecialCard } from "@components/settings/SpecialCard";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
 import { openContributorModal } from "@components/settings/tabs/plugins/ContributorModal";
 import { openPluginModal } from "@components/settings/tabs/plugins/PluginModal";
+import { openBadgeManager } from "@components/ShutcordBadgeManager";
 import NoTrack from "@plugins/_core/noTrack";
 import SettingsPlugin from "@plugins/_core/settings";
 import { SHUTCORD_API } from "@shared/api";
@@ -146,34 +147,16 @@ function Switches() {
     });
 }
 
-function HiddenBadges() {
-    const { hiddenBadges } = useSettings(["hiddenBadges"]);
-    const entries = Object.entries(hiddenBadges ?? {});
+function BadgeCard() {
+    if (!SHUTCORD_API) return null;
 
     return (
         <div style={{ marginTop: 16 }}>
-            <Heading>Hidden badges</Heading>
+            <Heading>Your Shutcord badges</Heading>
             <Paragraph className={Margins.bottom8}>
-                Badges you hid on your own screen. Right click one of your badges and pick Hide Badge to add it here. To hide a badge from everyone else, use the Badges switches on your Shutcord profile page
+                Hide a badge from everyone or bring it back. Right click one of your badges and pick Hide Badge From Everyone, or use the button below.
             </Paragraph>
-            {!entries.length && (
-                <Paragraph>Nothing hidden right now.</Paragraph>
-            )}
-            {entries.map(([id, name]) => (
-                <div key={id} style={{ display: "flex", alignItems: "center", gap: 12, padding: "6px 0" }}>
-                    <span style={{ flex: 1 }}>{name}</span>
-                    <Button
-                        size="small"
-                        variant="secondary"
-                        onClick={() => {
-                            const { [id]: _removed, ...rest } = Settings.hiddenBadges;
-                            Settings.hiddenBadges = rest;
-                        }}
-                    >
-                        Show
-                    </Button>
-                </div>
-            ))}
+            <Button size="small" onClick={openBadgeManager}>Manage badges</Button>
         </div>
     );
 }
@@ -284,7 +267,7 @@ function ShutcordSettings() {
                 <div className="sc-settings-switches">
                     <Switches />
                 </div>
-                <HiddenBadges />
+                <BadgeCard />
             </section>
 
 
