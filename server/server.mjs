@@ -63,6 +63,19 @@ if (!existsSync(F.integ)) writeFileSync(F.integ, "{\"tierRoles\":{}}");
 if (!existsSync(F.secret)) writeFileSync(F.secret, randomBytes(32).toString("hex"));
 const SECRET = readFileSync(F.secret, "utf8").trim();
 
+// After a domain change, images that were saved with the old address are pointed at the new one
+// OLD_URLS is a comma separated list, it defaults to the first domain Shutcord used
+for (const old of (env.OLD_URLS || "https://shutcord.shut.wtf").split(",").map(u => u.trim().replace(/\/$/, "")).filter(Boolean)) {
+    if (old === PUBLIC_URL) continue;
+    for (const f of [F.sponsors, F.profiles, F.hidden]) {
+        const text = readFileSync(f, "utf8");
+        if (text.includes(old + "/badges/")) {
+            writeFileSync(f, text.replaceAll(old + "/badges/", PUBLIC_URL + "/badges/"));
+            console.log(`Moved badge links in ${f} from ${old} to ${PUBLIC_URL}`);
+        }
+    }
+}
+
 const readJson = f => JSON.parse(readFileSync(f, "utf8"));
 const writeJson = (f, d) => { writeFileSync(f + ".tmp", JSON.stringify(d, null, 2)); renameSync(f + ".tmp", f); };
 
