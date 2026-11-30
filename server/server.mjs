@@ -598,7 +598,7 @@ const server = createServer(async (req, res) => {
         const dl = /^\/download\/(installer|shusktop)$/.exec(path);
         if (dl) {
             const repo = dl[1] === "installer" ? "Shutcord/ShutcordInstaller" : "Shutcord/Shutcord";
-            const page = `https://github.com/${repo}/releases` + (dl[1] === "shusktop" ? "/tag/shusktop" : "/latest");
+            const page = `https://github.com/${repo}/releases`;
             try {
                 const ua = String(req.headers["user-agent"] || "");
                 const os = /Windows/i.test(ua) ? "win" : /Mac OS|Macintosh/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) ? "linux" : "win";
