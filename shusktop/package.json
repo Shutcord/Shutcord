@@ -44,7 +44,8 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "perMachine": false
+      "perMachine": false,
+      "artifactName": "Shusktop-Setup.${ext}"
     },
     "linux": {
       "target": [
@@ -52,14 +53,19 @@
         "deb"
       ],
       "icon": "build/icon.png",
-      "category": "Network;InstantMessaging"
+      "category": "Network;InstantMessaging",
+      "artifactName": "Shusktop.${ext}"
     },
     "mac": {
       "target": [
         "dmg"
       ],
       "icon": "build/icon.png",
-      "category": "public.app-category.social-networking"
+      "category": "public.app-category.social-networking",
+      "artifactName": "Shusktop.${ext}"
+    },
+    "portable": {
+      "artifactName": "Shusktop-Portable.${ext}"
     }
   }
 }

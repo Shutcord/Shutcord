@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths: ["shusktop/**"]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     strategy:
@@ -21,12 +24,35 @@ jobs:
         with:
           node-version: 22
       - run: npm install
-      - run: npx electron-builder --publish never
-      - uses: actions/upload-artifact@v4
+
+      # Windows code signing with Azure Trusted Signing. Only runs once the AZURE_* secrets exist,
+      # without them the installer is still built, just unsigned.
+      - name: Build (signed)
+        if: runner.os == 'Windows' && env.AZURE_CLIENT_ID != ''
+        run: >
+          npx electron-builder --publish never
+          -c.win.azureSignOptions.endpoint=${{ secrets.AZURE_SIGNING_ENDPOINT }}
+          -c.win.azureSignOptions.codeSigningAccountName=${{ secrets.AZURE_SIGNING_ACCOUNT }}
+          -c.win.azureSignOptions.certificateProfileName=${{ secrets.AZURE_SIGNING_PROFILE }}
+          -c.win.azureSignOptions.publisherName="${{ secrets.AZURE_SIGNING_PUBLISHER }}"
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+      - name: Build
+        if: runner.os != 'Windows' || env.AZURE_CLIENT_ID == ''
+        run: npx electron-builder --publish never
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+
+      - uses: softprops/action-gh-release@v2
         with:
-          name: shusktop-${{ matrix.os }}
-          path: |
-            shusktop/out/*.exe
-            shusktop/out/*.AppImage
-            shusktop/out/*.deb
-            shusktop/out/*.dmg
+          tag_name: shusktop
+          name: Shusktop
+          prerelease: false
+          files: |
+            shusktop/out/Shusktop-Setup.exe
+            shusktop/out/Shusktop-Portable.exe
+            shusktop/out/Shusktop.AppImage
+            shusktop/out/Shusktop.deb
+            shusktop/out/Shusktop.dmg
