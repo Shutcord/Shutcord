@@ -8,12 +8,14 @@ const { app, BrowserWindow, Menu, Tray, clipboard, desktopCapturer, dialog, ipcM
 const fs = require("fs");
 const path = require("path");
 
-const { distDir, ensureDist, installedVersion } = require("./dist");
+const { distDir, ensureDist, hasDist, installedVersion } = require("./dist");
 
 const CHANNELS = { stable: "https://discord.com/app", ptb: "https://ptb.discord.com/app", canary: "https://canary.discord.com/app" };
 const ICON = path.join(__dirname, "tray.png");
 
 app.setName("Shusktop");
+app.commandLine.appendSwitch("enable-features", "WebRtcPipeWireCapturer,CanvasOopRasterization");
+app.commandLine.appendSwitch("disable-renderer-backgrounding");
 
 if (!app.requestSingleInstanceLock()) {
     app.quit();
@@ -185,11 +187,15 @@ app.on("activate", showWindow);
 app.on("window-all-closed", () => { if (quitting && process.platform !== "darwin") app.quit(); });
 
 app.whenReady().then(async () => {
-    try {
-        await ensureDist();
-    } catch (e) {
-        dialog.showErrorBox("Shusktop could not start", e.message);
-        return app.exit(1);
+    // start straight from the saved copy of Shutcord, a network check before the window opens is what made it slow
+    const hasCopy = hasDist();
+    if (!hasCopy) {
+        try {
+            await ensureDist();
+        } catch (e) {
+            dialog.showErrorBox("Shusktop could not start", e.message);
+            return app.exit(1);
+        }
     }
 
     // Shutcord's own main process code: settings, themes, plugins and the content security policy
@@ -203,4 +209,7 @@ app.whenReady().then(async () => {
     buildMenu();
     buildTray();
     createWindow();
+
+    // look for a newer Shutcord in the background, it is used the next time Shusktop starts
+    if (hasCopy) ensureDist().catch(() => { });
 });

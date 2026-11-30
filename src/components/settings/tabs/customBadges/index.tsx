@@ -86,12 +86,20 @@ function SlotRow({ item, onUpdate }: { item: SlotItem | null; onUpdate: Update; 
 function CustomBadgesTab() {
     const [info, setInfo] = useState<AccountInfo | null>(null);
     const [error, setError] = useState("");
+    const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
-        accountFetch<AccountInfo>("/me/account").then(setInfo).catch(e => setError(e.message));
-    }, []);
+        setError("");
+        accountFetch<AccountInfo>("/me/account").then(setInfo).catch(e => setError(e?.message || String(e)));
+    }, [attempt]);
 
-    if (error) return <SettingsTab><Paragraph>{error}</Paragraph></SettingsTab>;
+    if (error) return (
+        <SettingsTab>
+            <Heading>Custom Badges</Heading>
+            <Paragraph style={{ margin: "4px 0 12px" }}>Could not load your badges: {error}</Paragraph>
+            <Button size="small" onClick={() => setAttempt(a => a + 1)}>Try again</Button>
+        </SettingsTab>
+    );
     if (!info) return <SettingsTab><Paragraph>Loading...</Paragraph></SettingsTab>;
 
     const empty = Math.max(0, info.slots - info.items.length);

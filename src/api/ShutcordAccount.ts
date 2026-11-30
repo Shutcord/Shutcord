@@ -8,15 +8,23 @@ import * as DataStore from "@api/DataStore";
 import { SHUTCORD_API } from "@shared/api";
 import { RestAPI } from "@webpack/common";
 
+/** Rejects with a readable message if something never answers, so the settings page cannot load forever */
+function withTimeout<T>(promise: Promise<T>, ms: number, what: string) {
+    return new Promise<T>((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(`${what} did not answer in ${ms / 1000} seconds`)), ms);
+        promise.then(v => { clearTimeout(timer); resolve(v); }, e => { clearTimeout(timer); reject(e); });
+    });
+}
+
 const TOKEN_KEY = "Shutcord_account_token";
 let token: string | undefined;
 
 /** Signs in to the Shutcord server with the Discord account that is already logged in, no browser needed */
 async function login() {
-    const cfg = await fetch(`${SHUTCORD_API}/auth/config`).then(r => r.json());
+    const cfg = await withTimeout(fetch(`${SHUTCORD_API}/auth/config`).then(r => r.json()), 15000, "The Shutcord server");
     if (!cfg.clientId) throw new Error("Login is not set up on the Shutcord server");
 
-    const res: any = await RestAPI.post({
+    const res: any = await withTimeout(RestAPI.post({
         url: "/oauth2/authorize",
         query: new URLSearchParams({
             client_id: cfg.clientId,
@@ -30,16 +38,16 @@ async function login() {
             permissions: "0",
             location_context: { guild_id: "10000", channel_id: "10000", channel_type: 10000 }
         }
-    });
+    }), 20000, "Discord's login request");
 
     const code = new URL(res.body.location).searchParams.get("code");
     if (!code) throw new Error("Discord did not give a login code");
 
-    const out = await fetch(`${SHUTCORD_API}/auth/client`, {
+    const out = await withTimeout(fetch(`${SHUTCORD_API}/auth/client`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ code })
-    }).then(r => r.json());
+    }).then(r => r.json()), 15000, "The Shutcord server");
     if (!out.token) throw new Error(out.error || "Login failed");
 
     return out.token as string;
@@ -54,10 +62,10 @@ export async function accountFetch<T = any>(path: string, init: RequestInit = {}
             await DataStore.set(TOKEN_KEY, token);
         }
 
-        const res = await fetch(SHUTCORD_API + path, {
+        const res = await withTimeout(fetch(SHUTCORD_API + path, {
             ...init,
             headers: { ...init.headers, authorization: `Bearer ${token}`, "content-type": "application/json" }
-        });
+        }), 20000, "The Shutcord server");
 
         if (res.status === 401 && attempt === 0) {
             token = undefined;

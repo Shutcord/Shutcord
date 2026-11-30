@@ -51,6 +51,7 @@ jobs:
           tag_name: shusktop
           name: Shusktop
           prerelease: false
+          make_latest: "false"
           files: |
             shusktop/out/Shusktop-Setup.exe
             shusktop/out/Shusktop-Portable.exe
