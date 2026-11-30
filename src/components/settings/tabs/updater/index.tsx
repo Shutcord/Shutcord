@@ -44,19 +44,19 @@ function VesktopSection() {
     return (
         <Flex className={Margins.bottom20} flexDirection="column" gap="1em">
             <Card variant="info">
-                <Heading className={Margins.bottom8}>Vesktop & Shutcord</Heading>
-                <Paragraph>Vesktop and Shutcord are two separate things. This updater is for Shutcord.</Paragraph>
+                <Heading className={Margins.bottom8}>Shusktop & Shutcord</Heading>
+                <Paragraph>Shusktop is the app, Shutcord is what is built into it. This updater is for Shutcord.</Paragraph>
                 <Paragraph className={Margins.top8}>
-                    You receive separate popups for Vesktop updates. You can also manually update by installing the <Link href="https://vesktop.dev/install">latest version</Link>.
+                    Shusktop checks for a newer Shutcord every time it starts and uses it the next time you open it. To update the app itself, install the <Link href="https://github.com/Shutcord/Shutcord/releases/tag/shusktop">latest Shusktop</Link>.
                 </Paragraph>
             </Card>
 
             {isVesktopOutdated && (
                 <Card variant="warning">
-                    <Heading className={Margins.bottom8}>Vesktop Outdated</Heading>
+                    <Heading className={Margins.bottom8}>Shusktop Outdated</Heading>
                     <Flex flexDirection="column" gap="0.5em">
-                        <Paragraph>Your version of Vesktop is outdated!</Paragraph>
-                        <Button variant="link" onClick={() => VesktopNative.app.openUpdater()}>Open Vesktop Updater</Button>
+                        <Paragraph>Your version of Shusktop is outdated!</Paragraph>
+                        <Button variant="link" onClick={() => VesktopNative.app.openUpdater()}>Open Shusktop Updater</Button>
                     </Flex>
                 </Card>
             )}

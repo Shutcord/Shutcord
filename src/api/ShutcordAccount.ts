@@ -53,12 +53,28 @@ async function login() {
     return out.token as string;
 }
 
+/** Turns whatever was thrown (an Error, or the {status, body} object Discord's RestAPI rejects with) into text */
+export function errorText(e: any): string {
+    if (!e) return "Unknown error";
+    if (typeof e === "string") return e;
+    if (e instanceof Error) return e.message;
+    const body = e.body ?? e;
+    const msg = body?.message ?? body?.error_description ?? body?.error ?? e.message;
+    const status = e.status ?? body?.code;
+    if (msg) return status ? `${msg} (${status})` : String(msg);
+    try { return JSON.stringify(e).slice(0, 200); } catch { return "Unknown error"; }
+}
+
 /** Calls the Shutcord server as the current user. Signs in on the first call and again if the saved login ran out */
 export async function accountFetch<T = any>(path: string, init: RequestInit = {}): Promise<T> {
     for (let attempt = 0; attempt < 2; attempt++) {
         token ??= await DataStore.get<string>(TOKEN_KEY);
         if (!token) {
-            token = await login();
+            try {
+                token = await login();
+            } catch (e) {
+                throw new Error(errorText(e));
+            }
             await DataStore.set(TOKEN_KEY, token);
         }
 
