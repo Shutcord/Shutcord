@@ -258,6 +258,23 @@ const server = createServer(async (req, res) => {
         if (limited(req, req.method === "GET" ? 240 : 40)) return send(res, 429, { error: "slow down" });
 
         // public
+        if (path === "/stats.json") {
+            if (!ghStats.data || Date.now() - ghStats.at > 600000) {
+                try {
+                    const h = { accept: "application/vnd.github+json", "user-agent": "shutcord-site" };
+                    const [commits, releases] = await Promise.all([
+                        fetch("https://api.github.com/repos/Shutcord/Shutcord/commits?per_page=8", { headers: h }).then(r => r.json()),
+                        fetch("https://api.github.com/repos/Shutcord/Shutcord/releases?per_page=30", { headers: h }).then(r => r.json())
+                    ]);
+                    ghStats.data = {
+                        commits: (Array.isArray(commits) ? commits : []).map(c => ({ sha: String(c.sha).slice(0, 7), message: String(c.commit?.message || "").split("\n")[0].slice(0, 90), date: c.commit?.author?.date })),
+                        downloads: (Array.isArray(releases) ? releases : []).reduce((n, r) => n + (r.assets || []).reduce((m, a) => m + (a.download_count || 0), 0), 0)
+                    };
+                    ghStats.at = Date.now();
+                } catch { ghStats.data ??= { commits: [], downloads: 0 }; ghStats.at = Date.now() - 540000; }
+            }
+            return send(res, 200, ghStats.data, { "cache-control": "public, max-age=300" });
+        }
         if (path === "/sponsors.json") return send(res, 200, publicSponsors(), { "content-type": "application/json", "cache-control": "public, max-age=60" });
         if (path === "/profiles.json") return send(res, 200, readFileSync(F.profiles), { "content-type": "application/json", "cache-control": "public, max-age=60" });
         if (path === "/profiles") {
@@ -625,156 +642,198 @@ const server = createServer(async (req, res) => {
 });
 
 const dlCache = new Map();
+const ghStats = { data: null, at: 0 };
 
 const LOGO_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 512" width="610" height="512"><g transform="translate(-10 55)"><defs><mask id="m" maskUnits="userSpaceOnUse" x="-100" y="-100" width="900" height="800"><rect x="-100" y="-100" width="900" height="800" fill="#fff"/><g transform="translate(428 262) rotate(-6) scale(0.46 -0.46) translate(-389 -344)"><path d="M733 405H522Q522 465 490.5 500.0Q459 535 401 535Q334 535 302.5 493.0Q271 451 271 376V312Q271 238 302.5 195.5Q334 153 399 153Q463 153 496.0 186.0Q529 219 529 279H733Q733 138 646.5 63.0Q560 -12 402 -12Q226 -12 135.5 78.0Q45 168 45 344Q45 520 135.5 610.0Q226 700 402 700Q555 700 644.0 623.5Q733 547 733 405Z" stroke-linejoin="round" stroke-width="56" fill="#000" stroke="#000"/></g></mask></defs><g mask="url(#m)"><g transform="translate(190 140) rotate(-6) scale(0.46 -0.46) translate(-364.5 -344)"><path d="M667 488V476H460V480Q460 510 438.0 530.0Q416 550 371 550Q327 550 303.5 537.0Q280 524 280 505Q280 478 312.0 465.0Q344 452 415 438Q498 421 551.5 402.5Q605 384 645.0 342.0Q685 300 686 228Q686 106 603.5 47.0Q521 -12 383 -12Q222 -12 132.5 42.0Q43 96 43 233H252Q252 181 279.0 163.5Q306 146 363 146Q405 146 432.5 155.0Q460 164 460 192Q460 217 429.5 229.5Q399 242 330 256Q246 274 191.0 293.5Q136 313 95.0 358.0Q54 403 54 480Q54 593 141.5 646.5Q229 700 363 700Q495 700 580.0 646.5Q665 593 667 488Z" stroke-linejoin="round" stroke-width="28" fill="#a1a1aa" stroke="#a1a1aa"/></g></g><g transform="translate(428 262) rotate(-6) scale(0.46 -0.46) translate(-389 -344)"><path d="M733 405H522Q522 465 490.5 500.0Q459 535 401 535Q334 535 302.5 493.0Q271 451 271 376V312Q271 238 302.5 195.5Q334 153 399 153Q463 153 496.0 186.0Q529 219 529 279H733Q733 138 646.5 63.0Q560 -12 402 -12Q226 -12 135.5 78.0Q45 168 45 344Q45 520 135.5 610.0Q226 700 402 700Q555 700 644.0 623.5Q733 547 733 405Z" stroke-linejoin="round" stroke-width="28" fill="#e4e4e7" stroke="#e4e4e7"/></g></g></svg>`;
 
-const UI_CSS = String.raw`:root{color-scheme:dark;--bg:#0d0d0f;--panel:#141416;--panel2:#1a1a1d;--line:#26262a;--line2:#3a3a41;--txt:#ececef;--mut:#8d8d96;--dim:#5f5f68;--btn:#ececef;--btnt:#0d0d0f;--blue:#5865f2;--bad:#f87171;--ok:#4ade80}
-*{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:inherit}h1,h2,h3{margin:0;letter-spacing:-.02em}
-.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
-.nav{position:sticky;top:0;z-index:20;background:rgba(13,13,15,.86);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.nav .wrap{display:flex;align-items:center;gap:18px;height:60px}
-.brand{display:flex;align-items:center;gap:11px;text-decoration:none;font-weight:700;font-size:17px;letter-spacing:-.01em}
-.brand img{width:34px;height:auto}
-.nav .sp{flex:1}.nav a.l{color:var(--mut);text-decoration:none;font-size:14px;padding:6px 2px}.nav a.l:hover{color:var(--txt)}
+const UI_CSS = String.raw`:root{color-scheme:dark;--bg:#0b0b0d;--panel:#131315;--panel2:#1a1a1d;--line:#222226;--line2:#34343a;--txt:#f2f2f4;--mut:#9a9aa3;--dim:#62626b;--btn:#f2f2f4;--btnt:#0b0b0d;--blue:#5865f2;--bad:#f87171;--ok:#4ade80;--r:22px;--r2:16px}
+*{box-sizing:border-box}[hidden]{display:none!important}html{scroll-behavior:smooth;scrollbar-color:#2a2a30 transparent;scrollbar-width:thin}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2a2a30;border-radius:10px;border:2px solid var(--bg)}::-webkit-scrollbar-track{background:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.55 "Segoe UI Variable Text","Segoe UI",Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}h1,h2,h3{margin:0;letter-spacing:-.025em}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+.nav{position:sticky;top:12px;z-index:20;margin:12px auto 0;max-width:1080px;padding:0 12px}
+.nav .wrap{display:flex;align-items:center;gap:6px;height:56px;background:rgba(19,19,21,.82);backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:999px;padding:0 10px 0 18px;max-width:none}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:700;font-size:16px;letter-spacing:-.01em;margin-right:10px}
+.brand img{width:30px;height:auto}
+.nav .sp{flex:1}.nav a.l{color:var(--mut);text-decoration:none;font-size:14px;padding:7px 12px;border-radius:999px;transition:.12s}.nav a.l:hover{color:var(--txt);background:rgba(255,255,255,.06)}
 .me{display:flex;align-items:center;gap:10px;color:var(--mut);font-size:13px}
 .av{width:30px;height:30px;border-radius:50%;background:var(--panel2) center/cover;border:1px solid var(--line2);display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--mut);flex:none;overflow:hidden}
-.av.l{width:44px;height:44px;font-size:16px}
-.btn,button{font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:10px;padding:9px 16px;border:1px solid var(--btn);background:var(--btn);color:var(--btnt);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .12s,border-color .12s,opacity .12s,transform .05s}
-.btn:hover,button:hover{background:#fff;border-color:#fff}.btn:active,button:active{transform:translateY(1px)}
-.btn.ghost,button.ghost{background:transparent;color:var(--txt);border-color:var(--line2)}.btn.ghost:hover,button.ghost:hover{background:rgba(255,255,255,.06);border-color:#55555d}
+.av.l{width:46px;height:46px;font-size:16px}
+.btn,button{font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:999px;padding:10px 20px;border:1px solid var(--btn);background:var(--btn);color:var(--btnt);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background .15s,border-color .15s,opacity .15s,transform .08s}
+.btn:hover,button:hover{background:#fff;border-color:#fff}.btn:active,button:active{transform:scale(.98)}
+.btn.ghost,button.ghost{background:rgba(255,255,255,.03);color:var(--txt);border-color:var(--line2)}.btn.ghost:hover,button.ghost:hover{background:rgba(255,255,255,.09);border-color:#55555d}
 .btn.bad,button.bad{background:transparent;color:var(--bad);border-color:#4b2a2a}.btn.bad:hover,button.bad:hover{background:rgba(248,113,113,.1);border-color:#7a3a3a}
-.btn.sm,button.sm{padding:6px 11px;font-size:13px;border-radius:8px}
+.btn.sm,button.sm{padding:6px 14px;font-size:13px}
 button:disabled{opacity:.35;cursor:default;pointer-events:none}
-input,select,textarea{font:inherit;font-size:14px;background:var(--bg);color:var(--txt);border:1px solid var(--line2);border-radius:10px;padding:9px 12px;min-width:0}
-input:focus,select:focus{outline:none;border-color:var(--mut)}input[type=file]{padding:6px 8px;color:var(--mut);font-size:13px}
-input::placeholder{color:var(--dim)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
-.card h2{font-size:15px;font-weight:650}.card .sub{color:var(--mut);font-size:13px;margin:2px 0 14px}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row.g{margin:10px 0}
+input,select,textarea{font:inherit;font-size:14px;background:var(--bg);color:var(--txt);border:1px solid var(--line2);border-radius:14px;padding:10px 14px;min-width:0;transition:border-color .12s,background .12s}
+input:focus,select:focus{outline:none;border-color:#7a7a84;background:#0e0e10}input::placeholder{color:var(--dim)}
+input[type=file]{padding:5px 8px 5px 5px;color:var(--mut);font-size:13px;border-radius:999px;max-width:100%}
+input[type=file]::file-selector-button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line2);background:rgba(255,255,255,.05);color:var(--txt);border-radius:999px;padding:6px 14px;margin-right:10px;cursor:pointer;transition:.12s}
+input[type=file]::file-selector-button:hover{background:rgba(255,255,255,.12)}
+select{appearance:none;-webkit-appearance:none;padding-right:38px;border-radius:999px;cursor:pointer;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%239a9aa3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 15px center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:22px}
+.card h2{font-size:16px;font-weight:650}.card .sub{color:var(--mut);font-size:13px;margin:3px 0 16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row.g{margin:12px 0}
 .grow{flex:1;min-width:0}.mut{color:var(--mut)}.dim{color:var(--dim)}small{color:var(--mut);font-size:12.5px}
-.pill{display:inline-block;border:1px solid var(--line2);border-radius:999px;padding:1px 9px;font-size:11.5px;color:var(--mut);font-weight:500}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:22px 0 20px;overflow-x:auto}
-.tab{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;color:var(--mut);padding:10px 14px;margin-bottom:-1px;font-weight:600}
-.tab:hover{background:none;color:var(--txt);border-color:transparent}.tab.on{color:var(--txt);border-bottom-color:var(--txt)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:22px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.stat b{display:block;font-size:26px;letter-spacing:-.02em;line-height:1.1}.stat span{color:var(--mut);font-size:12.5px}
+.pill{display:inline-block;border:1px solid var(--line2);border-radius:999px;padding:2px 11px;font-size:11.5px;color:var(--mut);font-weight:500}
+.tabs{display:flex;gap:6px;margin:24px 0 22px;overflow-x:auto;scrollbar-width:none;padding:5px;background:var(--panel);border:1px solid var(--line);border-radius:999px;width:fit-content;max-width:100%}.tabs::-webkit-scrollbar{display:none}
+.tab{background:none;border:0;border-radius:999px;color:var(--mut);padding:8px 18px;font-weight:600}
+.tab:hover{background:rgba(255,255,255,.06);color:var(--txt);border-color:transparent}.tab.on{background:var(--txt);color:var(--btnt)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:24px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px 20px}.stat b{display:block;font-size:30px;letter-spacing:-.03em;line-height:1.1}.stat span{color:var(--mut);font-size:12.5px}
 .stack{display:grid;gap:14px}
-.tg{position:relative;width:44px;height:26px;flex:none;display:inline-block}.tg input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1;width:100%;height:100%}
-.tg i{position:absolute;inset:0;background:#3a3a42;border-radius:99px;transition:.15s}.tg i:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}
+.tg{position:relative;width:46px;height:28px;flex:none;display:inline-block}.tg input{opacity:0;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1;width:100%;height:100%}
+.tg i{position:absolute;inset:0;background:#3a3a42;border-radius:99px;transition:.18s}.tg i:after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.18s}
 .tg input:checked+i{background:var(--blue)}.tg input:checked+i:after{transform:translateX(18px)}
-.bimg{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--panel2);flex:none}
-.item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-.item+.item{margin-top:8px}
-.empty{padding:26px;text-align:center;color:var(--mut);border:1px dashed var(--line2);border-radius:14px}
+.bimg{width:38px;height:38px;border-radius:30%;object-fit:cover;background:var(--panel2);flex:none}
+.item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:20px;background:var(--bg)}
+.item+.item{margin-top:10px}
+.empty{padding:30px;text-align:center;color:var(--mut);border:1px dashed var(--line2);border-radius:var(--r)}
 #toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:50;max-width:calc(100vw - 32px)}
-.t{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:11px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:in .2s ease-out;min-width:240px;font-size:14px}
-.t.ok{border-left:3px solid var(--ok)}.t.err{border-left:3px solid var(--bad)}.t.out{animation:out .18s ease-in forwards}
+.t{display:flex;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line2);border-radius:999px;padding:11px 20px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:in .2s ease-out;min-width:240px;font-size:14px}
+.t.ok{border-color:#2a5a3a}.t.err{border-color:#6a2f2f}.t.out{animation:out .18s ease-in forwards}
 @keyframes in{from{opacity:0;transform:translateY(8px)}}@keyframes out{to{opacity:0;transform:translateY(6px)}}
 .center{max-width:400px;margin:110px auto;text-align:center}.center img{width:84px;margin-bottom:18px}.center h1{font-size:24px}.center p{color:var(--mut);margin:8px 0 22px}
 @media(max-width:640px){.nav .hide{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-.js .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s ease,transform .6s ease}.js .reveal.in{opacity:1;transform:none}
-dialog{background:var(--panel2);color:var(--txt);border:1px solid var(--line2);border-radius:16px;padding:22px;max-width:380px;width:calc(100vw - 32px)}dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(3px)}
-dialog h3{font-size:17px;margin-bottom:6px}dialog p{color:var(--mut);margin:0 0 18px;font-size:14px}dialog .row{justify-content:flex-end}
-.sk{background:linear-gradient(90deg,var(--panel) 25%,var(--panel2) 50%,var(--panel) 75%);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:12px;height:70px}@keyframes sk{to{background-position:-200% 0}}
-.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{background:transparent;border:1px solid var(--line2);color:var(--mut);border-radius:999px;padding:5px 13px;font-size:13px}.chip:hover{background:rgba(255,255,255,.05);color:var(--txt);border-color:#55555d}.chip.on{background:var(--txt);color:var(--btnt);border-color:var(--txt)}
-.bars{display:grid;gap:12px}.bar1{display:grid;grid-template-columns:110px 1fr 36px;gap:12px;align-items:center;font-size:13px}.bar1 i{display:block;height:8px;border-radius:8px;background:var(--line);overflow:hidden}.bar1 i b{display:block;height:100%;background:var(--txt);border-radius:8px;transition:width .5s}.bar1 span:last-child{text-align:right;color:var(--mut)}
-kbd{font:inherit;font-size:11px;border:1px solid var(--line2);border-radius:6px;padding:1px 6px;color:var(--mut)}`;
+.js .reveal{opacity:0;transform:translateY(16px);transition:opacity .7s ease,transform .7s ease}.js .reveal.in{opacity:1;transform:none}
+dialog{background:var(--panel2);color:var(--txt);border:1px solid var(--line2);border-radius:26px;padding:26px;max-width:400px;width:calc(100vw - 32px)}dialog::backdrop{background:rgba(0,0,0,.65);backdrop-filter:blur(4px)}
+dialog h3{font-size:18px;margin-bottom:6px}dialog p{color:var(--mut);margin:0 0 20px;font-size:14px}dialog .row{justify-content:flex-end}
+.sk{background:linear-gradient(90deg,var(--panel) 25%,var(--panel2) 50%,var(--panel) 75%);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:20px;height:76px}@keyframes sk{to{background-position:-200% 0}}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{background:transparent;border:1px solid var(--line2);color:var(--mut);border-radius:999px;padding:6px 15px;font-size:13px;font-weight:500}.chip:hover{background:rgba(255,255,255,.06);color:var(--txt);border-color:#55555d}.chip.on{background:var(--txt);color:var(--btnt);border-color:var(--txt)}
+.bars{display:grid;gap:14px}.bar1{display:grid;grid-template-columns:110px 1fr 40px;gap:12px;align-items:center;font-size:13px}.bar1 i{display:block;height:10px;border-radius:10px;background:var(--line);overflow:hidden}.bar1 i b{display:block;height:100%;background:var(--txt);border-radius:10px;transition:width .6s}.bar1 span:last-child{text-align:right;color:var(--mut)}
+kbd{font:inherit;font-size:11px;border:1px solid var(--line2);border-radius:8px;padding:1px 7px;color:var(--mut)}
 
-const withCss = html => html.replace("@@CSS@@", UI_CSS);
+.fb{position:relative;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:rgba(255,255,255,.04);color:var(--txt);border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;transition:.12s;max-width:100%}
+.fb:hover{background:rgba(255,255,255,.1);border-color:#55555d}.fb.has{border-color:#7a7a84}
+.fb input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;padding:0}
+.fb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.fb span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.dd{position:relative;display:inline-block;min-width:170px}
+.ddb{width:100%;justify-content:space-between!important;font-weight:500!important;padding:10px 16px!important}
+.ddb svg{width:14px;height:14px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.ddb:has(+ .ddm:not([hidden])) svg{transform:rotate(180deg)}
+.ddm{position:absolute;left:auto;right:0;top:calc(100% + 8px);z-index:40;background:var(--panel2);border:1px solid var(--line2);border-radius:22px;padding:6px;box-shadow:0 24px 60px rgba(0,0,0,.65);max-height:300px;overflow:auto;animation:in .15s ease-out;min-width:200px}
+.ddo{display:block;width:100%;text-align:left;background:transparent!important;border:0!important;color:var(--mut)!important;border-radius:16px!important;padding:9px 14px!important;font-weight:500!important;font-size:14px!important}
+.ddo:hover{background:rgba(255,255,255,.08)!important;color:var(--txt)!important}.ddo.on{background:rgba(255,255,255,.12)!important;color:var(--txt)!important}
+input[type=file]{display:none}
+.tier-pick .dd{width:100%}`;
+
+const UI_JS = String.raw`(function(){
+var CH='<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',UP='<svg viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M5 20h14"/></svg>';
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function closeAll(){[].forEach.call(document.querySelectorAll('.ddm'),function(m){m.hidden=true})}
+document.addEventListener('click',closeAll);document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAll()});
+function file(i){if(i.dataset.enh||i.hidden)return;i.dataset.enh=1;var l=document.createElement('label'),t=document.createElement('span'),d=i.dataset.label||'Choose image';l.className='fb';t.textContent=d;i.parentNode.insertBefore(l,i);l.insertAdjacentHTML('beforeend',UP);l.append(i,t);i.addEventListener('change',function(){t.textContent=i.files[0]?i.files[0].name:d;l.classList.toggle('has',!!i.files[0])})}
+function select(s){if(s.dataset.enh)return;s.dataset.enh=1;var w=document.createElement('div'),b=document.createElement('button'),m=document.createElement('div');w.className='dd';b.type='button';b.className='ddb ghost';m.className='ddm';m.hidden=true;s.parentNode.insertBefore(w,s);w.append(b,m,s);s.style.display='none';
+function label(){var o=s.options[s.selectedIndex];b.innerHTML='<span>'+esc(o?o.text:'')+'</span>'+CH}
+b.onclick=function(e){e.stopPropagation();var shut=m.hidden;closeAll();if(!shut)return;m.innerHTML='';[].forEach.call(s.options,function(o,i){var d=document.createElement('button');d.type='button';d.className='ddo';if(i===s.selectedIndex)d.className+=' on';d.textContent=o.text;d.onclick=function(ev){ev.stopPropagation();s.selectedIndex=i;label();m.hidden=true;s.dispatchEvent(new Event('change'))};m.append(d)});m.hidden=false};
+label();new MutationObserver(label).observe(s,{childList:true,subtree:true})}
+function scan(){[].forEach.call(document.querySelectorAll('input[type=file]:not([data-enh])'),file);[].forEach.call(document.querySelectorAll('select:not([data-enh])'),select)}
+scan();new MutationObserver(scan).observe(document.documentElement,{childList:true,subtree:true});
+})();`;
+
+const withCss = html => html.replace("@@CSS@@", UI_CSS).replace("</body>", `<script>${UI_JS}</script></body>`);
 
 const LANDING_PAGE = withCss(String.raw`<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Shutcord, Discord your way</title>
 <meta name=description content="Shutcord is a Discord client mod with 400+ plugins, custom badges, themes and a desktop app of its own.">
 <meta property=og:title content="Shutcord"><meta property=og:description content="Discord, your way. Plugins, themes, custom badges and a desktop app."><meta property=og:image content=/logo.svg>
 <link rel=icon href=/logo.svg type=image/svg+xml>
 <style>@@CSS@@
-.hero{text-align:center;padding:90px 0 20px;position:relative}
-.hero:before{content:"";position:absolute;left:50%;top:-80px;width:900px;height:600px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,255,255,.07),transparent);pointer-events:none}
-.pill2{display:inline-flex;gap:8px;align-items:center;border:1px solid var(--line2);border-radius:999px;padding:5px 14px 5px 6px;font-size:13px;color:var(--mut);text-decoration:none;margin-bottom:26px}.pill2 b{background:var(--txt);color:var(--btnt);border-radius:999px;padding:1px 9px;font-size:11.5px}.pill2:hover{color:var(--txt);border-color:#55555d}
-.hero h1{font-size:clamp(44px,8vw,84px);font-weight:800;letter-spacing:-.045em;line-height:1}
-.hero h1 span{color:var(--mut)}
-.hero p{max-width:580px;margin:22px auto 32px;color:var(--mut);font-size:19px}
-.hero .row{justify-content:center;gap:12px}.hero .btn{padding:14px 26px;font-size:15px;border-radius:12px}
-.note{margin-top:16px;color:var(--dim);font-size:13px}
-.mock{margin:64px auto 0;max-width:900px;border:1px solid var(--line2);border-radius:18px;background:var(--panel);overflow:hidden;box-shadow:0 40px 120px rgba(0,0,0,.6);text-align:left;position:relative}
-.mock .bar{display:flex;gap:7px;padding:12px 16px;border-bottom:1px solid var(--line)}.mock .bar i{width:11px;height:11px;border-radius:50%;background:var(--line2)}
-.mock .body{display:grid;grid-template-columns:210px 1fr;min-height:340px}
-.mock aside{border-right:1px solid var(--line);padding:14px;display:grid;gap:3px;align-content:start;background:var(--bg)}
-.mock aside small{padding:6px 10px;color:var(--dim);text-transform:uppercase;font-size:10.5px;letter-spacing:.08em;font-weight:700}
-.mock aside div{padding:8px 10px;border-radius:8px;color:var(--mut);font-size:13.5px}.mock aside div.on{background:var(--panel2);color:var(--txt)}
-.mock main{padding:18px}
-.mock .s{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--dim);font-size:13.5px;margin-bottom:12px}
-.pg{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.pc2{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:10px;align-items:flex-start}
-.pc2 b{font-size:13.5px;display:block}.pc2 span{color:var(--mut);font-size:12px}.pc2 .tg{margin-left:auto;transform:scale(.8);transform-origin:right top}
-.floatb{position:absolute;display:flex;gap:6px;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:8px 10px;right:22px;bottom:20px;box-shadow:0 16px 40px rgba(0,0,0,.5);animation:fl 5s ease-in-out infinite}
-.floatb img{width:24px;height:24px}
+body{overflow-x:hidden}
+.glow{position:absolute;left:50%;top:-120px;width:1100px;height:700px;transform:translateX(-50%);background:radial-gradient(closest-side,rgba(255,255,255,.08),transparent);pointer-events:none}
+.hero{text-align:center;padding:84px 0 0;position:relative}
+.tag{display:inline-flex;gap:10px;align-items:center;border:1px solid var(--line2);background:rgba(255,255,255,.03);border-radius:999px;padding:6px 16px 6px 7px;font-size:13px;color:var(--mut);text-decoration:none;margin-bottom:28px}.tag b{background:var(--txt);color:var(--btnt);border-radius:999px;padding:2px 10px;font-size:11.5px}.tag:hover{color:var(--txt);border-color:#55555d}
+.hero img.logo{width:92px;height:auto;margin-bottom:22px}
+.hero h1{font-size:clamp(52px,10vw,104px);font-weight:800;letter-spacing:-.055em;line-height:.95}
+.hero h1 span{color:var(--dim)}
+.hero p.lead{max-width:600px;margin:24px auto 34px;color:var(--mut);font-size:20px;line-height:1.5}
+.hero .row{justify-content:center;gap:12px}.hero .btn{padding:15px 30px;font-size:16px}
+.meta{margin-top:20px;color:var(--dim);font-size:13.5px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.meta b{color:var(--mut);font-weight:600}
+.shot{margin:60px auto 0;max-width:960px;border:1px solid var(--line2);border-radius:30px;background:var(--panel);overflow:hidden;box-shadow:0 50px 140px rgba(0,0,0,.7),0 0 0 8px rgba(255,255,255,.015);text-align:left;position:relative}
+.shot .bar{display:flex;gap:8px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--bg)}.shot .bar i{width:12px;height:12px;border-radius:50%;background:var(--line2)}
+.shot .body{display:grid;grid-template-columns:230px 1fr;min-height:380px}
+.shot aside{border-right:1px solid var(--line);padding:16px;display:grid;gap:3px;align-content:start;background:var(--bg)}
+.shot aside small{padding:8px 12px;color:var(--dim);text-transform:uppercase;font-size:10.5px;letter-spacing:.1em;font-weight:700}
+.shot aside div{padding:9px 14px;border-radius:14px;color:var(--mut);font-size:14px}.shot aside div.on{background:var(--panel2);color:var(--txt)}
+.shot main{padding:20px}
+.shot .s{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:10px 18px;color:var(--dim);font-size:14px;margin-bottom:14px}
+.pg{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.pc2{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:14px 16px;display:flex;gap:10px;align-items:flex-start}
+.pc2 b{font-size:14px;display:block}.pc2 span{color:var(--mut);font-size:12.5px}.pc2 .tg{margin-left:auto;transform:scale(.8);transform-origin:right top}
+.floatb{position:absolute;display:flex;gap:8px;background:var(--panel2);border:1px solid var(--line2);border-radius:22px;padding:10px 12px;right:26px;bottom:24px;box-shadow:0 20px 50px rgba(0,0,0,.6);animation:fl 5s ease-in-out infinite}
+.floatb img{width:28px;height:28px;border-radius:30%}
 @keyframes fl{50%{transform:translateY(-8px)}}
-@media(max-width:720px){.mock .body{grid-template-columns:1fr}.mock aside{display:none}.pg{grid-template-columns:1fr}}
-.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0;border:1px solid var(--line);border-radius:16px;margin:70px 0 0;overflow:hidden}
-.strip div{padding:22px;border-right:1px solid var(--line);text-align:center}.strip div:last-child{border:0}.strip b{display:block;font-size:34px;letter-spacing:-.03em}.strip span{color:var(--mut);font-size:13px}
-section{padding:72px 0 10px}.h{margin-bottom:28px}.h small{display:block;color:var(--dim);text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:700;margin-bottom:8px}.h h2{font-size:clamp(28px,4vw,40px);font-weight:750;letter-spacing:-.035em}.h p{color:var(--mut);margin:10px 0 0;max-width:560px}
-.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
-.f{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;grid-column:span 2;transition:border-color .15s,background .15s;overflow:hidden}.f:hover{border-color:var(--line2);background:var(--panel2)}
-.f.w{grid-column:span 3}.f.x{grid-column:span 4}
-.f b{display:block;font-size:17px;margin-bottom:6px;letter-spacing:-.01em}.f>span{color:var(--mut);font-size:14px;display:block}
-.f svg{width:24px;height:24px;fill:none;stroke:var(--txt);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-bottom:16px}
-.vis{margin-top:18px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:12px;font-size:12.5px;color:var(--mut)}
-.code{font:12.5px/1.6 ui-monospace,Consolas,monospace}.code i{color:var(--txt);font-style:normal}
-.bd{display:flex;gap:8px;flex-wrap:wrap}.bd img{width:34px;height:34px;filter:grayscale(1) brightness(1.4)}
-@media(max-width:860px){.bento{grid-template-columns:1fr}.f,.f.w,.f.x{grid-column:auto}}
-.explore{display:grid;gap:14px}.tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.tools input{flex:1;min-width:220px}
-.pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
-.pl .pc2{flex-direction:column;gap:6px;padding:14px}.pl .pc2 em{font-style:normal;color:var(--dim);font-size:11.5px;border:1px solid var(--line2);border-radius:999px;padding:0 8px;margin-left:8px;font-weight:500}
-.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-.tier{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;display:grid;gap:8px}.tier b{font-size:17px}.tier .pr{font-size:34px;font-weight:750;letter-spacing:-.03em}.tier .pr small{font-size:14px;color:var(--mut);font-weight:500}
-.tier .sl{display:flex;gap:6px;margin-top:4px}.tier .sl i{width:26px;height:26px;border-radius:50%;border:1px dashed var(--line2)}
-.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
-.dl .card{display:flex;flex-direction:column;gap:6px;padding:22px;border-radius:18px}.dl .card p{color:var(--mut);margin:0 0 16px;font-size:14px;flex:1}.dl .card.main{border-color:var(--line2);background:var(--panel2)}
-.dl .btn{width:100%}
-.faq{display:grid;gap:10px}details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 18px}summary{cursor:pointer;padding:16px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px}summary::-webkit-details-marker{display:none}summary:after{content:"+";color:var(--mut);font-size:20px;line-height:1}details[open] summary:after{content:"\2212"}details p{color:var(--mut);margin:0 0 16px;font-size:14.5px}
-.cta{margin:80px 0 0;border:1px solid var(--line2);border-radius:24px;padding:60px 20px;text-align:center;background:var(--panel)}.cta h2{font-size:clamp(28px,4vw,44px);letter-spacing:-.04em}.cta p{color:var(--mut);margin:12px 0 26px}
-footer{border-top:1px solid var(--line);margin-top:80px;padding:28px 0 46px;color:var(--dim);font-size:13px}footer .wrap{display:flex;gap:18px;flex-wrap:wrap;align-items:center}footer a{color:var(--mut);text-decoration:none}footer a:hover{color:var(--txt)}
+@media(max-width:720px){.shot .body{grid-template-columns:1fr}.shot aside{display:none}.pg{grid-template-columns:1fr}}
+section{padding:110px 0 0}
+.h{text-align:center;margin-bottom:40px}.h small{display:inline-block;color:var(--mut);border:1px solid var(--line2);border-radius:999px;padding:4px 14px;font-size:12px;font-weight:600;margin-bottom:16px;letter-spacing:.02em}.h h2{font-size:clamp(34px,5vw,56px);font-weight:780;letter-spacing:-.045em;line-height:1.02}.h p{color:var(--mut);margin:14px auto 0;max-width:560px;font-size:17px}
+.big{background:var(--panel);border:1px solid var(--line);border-radius:36px;padding:48px 32px;text-align:center;overflow:hidden;position:relative}
+.big .num{font-size:clamp(64px,12vw,140px);font-weight:800;letter-spacing:-.06em;line-height:1}
+.big .num span{color:var(--dim)}
+.big p{color:var(--mut);margin:10px auto 26px;max-width:480px;font-size:17px}
+.marq{margin:40px -32px 0;display:grid;gap:12px;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+.mrow{display:flex;gap:12px;width:max-content;animation:mv 60s linear infinite}.mrow.r{animation-direction:reverse;animation-duration:70s}.marq:hover .mrow{animation-play-state:paused}
+@keyframes mv{to{transform:translateX(-50%)}}
+.mc{width:280px;flex:none;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:16px 18px}.mc b{font-size:14.5px;display:flex;align-items:center;gap:8px}.mc em{font-style:normal;color:var(--dim);font-size:11px;border:1px solid var(--line2);border-radius:999px;padding:0 8px;font-weight:500}.mc span{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:820px){.two{grid-template-columns:1fr}}
+.blk{background:var(--panel);border:1px solid var(--line);border-radius:32px;padding:34px;display:flex;flex-direction:column;overflow:hidden;position:relative;transition:border-color .2s}.blk:hover{border-color:var(--line2)}
+.blk small{color:var(--dim);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase}.blk h3{font-size:28px;letter-spacing:-.035em;margin:10px 0 10px;line-height:1.1}.blk p{color:var(--mut);margin:0 0 22px;font-size:15.5px}.blk .btn{align-self:flex-start;margin-top:auto}
+.commits{display:grid;gap:8px;margin:0 0 22px}.cm{display:flex;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:11px 16px;font-size:13.5px}.cm code{font:12px ui-monospace,Consolas,monospace;color:var(--dim)}.cm span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cm time{color:var(--dim);font-size:12px}
+.tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 22px}
+.tier{background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:18px;display:grid;gap:4px}.tier b{font-size:15px}.tier .pr{font-size:30px;font-weight:780;letter-spacing:-.04em}.tier .pr small{font-size:13px;color:var(--mut);font-weight:500}
+.tier .sl{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.tier .sl i{width:26px;height:26px;border-radius:30%;border:1px dashed var(--line2)}.tier .sl i.f{border:0;background:var(--line2)}
+.prof{border-radius:26px;overflow:hidden;background:linear-gradient(180deg,#6366f1,#a855f7);margin:0 0 22px}.prof .pb{height:70px}.prof .pi{background:rgba(0,0,0,.45);margin:-0px 14px 14px;border-radius:20px;padding:14px;position:relative;top:-6px}
+.prof .a{width:60px;height:60px;border-radius:50%;background:#2f2f36;border:5px solid rgba(0,0,0,.5);margin:-44px 0 6px 6px;position:relative}.prof b{display:block;font-size:17px}.prof .bd{display:flex;gap:6px;margin-top:8px}.prof .bd i{width:22px;height:22px;border-radius:30%;background:rgba(255,255,255,.35)}
+.tray{background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:8px;margin:0 0 22px;display:grid;gap:2px}.tray div{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;font-size:14px;color:var(--mut)}.tray div:first-child{background:var(--panel2);color:var(--txt)}.tray i{width:18px;height:18px;border-radius:30%;border:1.5px solid var(--line2)}.tray em{margin-left:auto;font-style:normal;font-size:11px;color:var(--dim);border:1px solid var(--line2);border-radius:999px;padding:0 9px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}@media(max-width:820px){.three{grid-template-columns:1fr}}
+.three .blk{padding:28px}.three .blk h3{font-size:22px}
+.ico{width:46px;height:46px;border-radius:30%;border:1px solid var(--line2);display:grid;place-items:center;margin-bottom:18px;background:var(--bg)}.ico svg{width:22px;height:22px;fill:none;stroke:var(--txt);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.dl .card{display:flex;flex-direction:column;gap:6px;padding:28px;border-radius:32px}.dl .card h2{font-size:20px}.dl .card p{color:var(--mut);margin:4px 0 20px;font-size:14.5px;flex:1}.dl .card.main{border-color:var(--line2);background:var(--panel2)}.dl .btn{width:100%}
+.faq{display:grid;gap:10px;max-width:760px;margin:0 auto}details{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:0 24px;transition:border-color .15s}details[open],details:hover{border-color:var(--line2)}summary{cursor:pointer;padding:19px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:12px;font-size:15.5px}summary::-webkit-details-marker{display:none}summary:after{content:"+";color:var(--mut);font-size:22px;line-height:1;transition:transform .2s}details[open] summary:after{transform:rotate(45deg)}details p{color:var(--mut);margin:0 0 20px;font-size:15px}
+.cta{margin:110px 0 0;border:1px solid var(--line2);border-radius:44px;padding:80px 24px;text-align:center;background:radial-gradient(closest-side at 50% 0,rgba(255,255,255,.07),transparent),var(--panel)}.cta h2{font-size:clamp(34px,5vw,60px);letter-spacing:-.05em;line-height:1}.cta p{color:var(--mut);margin:14px 0 30px;font-size:17px}.cta .btn{padding:15px 34px;font-size:16px}
+footer{border-top:1px solid var(--line);margin-top:100px;padding:56px 0 50px}
+.fg{display:grid;grid-template-columns:1.6fr repeat(3,1fr);gap:30px}@media(max-width:760px){.fg{grid-template-columns:1fr 1fr}}
+.fg h4{margin:0 0 12px;font-size:13px;color:var(--txt)}.fg a{display:block;color:var(--mut);text-decoration:none;font-size:14px;padding:4px 0}.fg a:hover{color:var(--txt)}.fg p{color:var(--dim);font-size:13px;max-width:300px;margin:12px 0 0}
 </style></head><body>
 <nav class=nav><div class=wrap><a class=brand href=/><img src=/logo.svg alt=""><span>Shutcord</span></a><span class=sp></span>
-<a class="l hide" href=#features>Features</a><a class="l hide" href=#plugins>Plugins</a><a class="l hide" href=#badges>Badges</a><a class="l hide" href=#faq>FAQ</a><a class="l hide" href=https://github.com/Shutcord/Shutcord>GitHub</a>
+<a class="l hide" href=#plugins>Plugins</a><a class="l hide" href=#badges>Badges</a><a class="l hide" href=#download>Download</a><a class="l hide" href=#faq>FAQ</a><a class="l hide" href=https://github.com/Shutcord/Shutcord>GitHub</a>
 <a class="btn sm ghost" href=/me>My profile</a><a class="btn sm" href=#download>Download</a></div></nav>
 
-<header class="wrap hero">
-<a class=pill2 href=#download><b>New</b> Shusktop, the Shutcord desktop app</a>
-<h1>Discord,<br><span>your way.</span></h1>
-<p>A client mod with over 400 plugins, themes, custom badges and its own desktop app. Open source, and clean.</p>
+<header class="wrap hero"><div class=glow></div>
+<a class=tag href=#shusktop><b>New</b> Shusktop, the Shutcord desktop app</a>
+<h1>Shutcord<br><span>Discord, your way.</span></h1>
+<p class=lead>A Discord client mod with over 400 plugins, themes, custom badges and an app of its own. Open source, quiet and clean.</p>
 <div class=row><a class=btn id=dlmain href=/download/installer>Download the installer</a><a class="btn ghost" href=/download/shusktop>Get Shusktop</a></div>
-<div class=note id=dlnote>Free and open source. Windows, macOS and Linux.</div>
-<div class="mock reveal"><div class=bar><i></i><i></i><i></i></div><div class=body>
+<div class=meta><span id=dlnote>Windows, macOS and Linux</span><span>&middot;</span><span><b id=ndl>0</b> downloads</span></div>
+<div class="shot reveal"><div class=bar><i></i><i></i><i></i></div><div class=body>
 <aside><small>Shutcord settings</small><div>Shutcord</div><div class=on>Plugins</div><div>Enabled plugins</div><div>Themes</div><div>Custom badges</div><div>Updater</div><div>Cloud</div></aside>
 <main><div class=s>Search for a plugin...</div><div class=pg id=mockpl></div></main>
 <div class=floatb id=floatb></div></div></div>
 </header>
 
-<div class=wrap><div class="strip reveal"><div><b data-n=416>0</b><span>plugins</span></div><div><b data-n=60>0</b><span>made by us</span></div><div><b id=nsp data-n=0>0</b><span>sponsors</span></div><div><b>3</b><span>platforms</span></div></div></div>
+<section id=plugins><div class=wrap><div class="h reveal"><small>Why Shutcord?</small><h2>Every plugin you want,<br>in one place</h2></div>
+<div class="big reveal"><div class=num><span id=n416>0</span><span>+</span></div><p>plugins from Vencord, Equicord, Nightcord and our own. Search them, filter them, turn them on.</p>
+<a class=btn href=#download>Get Shutcord</a>
+<div class=marq><div class=mrow id=r1></div><div class="mrow r" id=r2></div></div></div></div></section>
 
-<section id=features><div class=wrap><div class="h reveal"><small>Features</small><h2>Everything Vencord does. Plus more.</h2><p>Every plugin from Vencord, Equicord and Nightcord in one place, and our own on top.</p></div>
-<div class=bento>
-<div class="f x reveal"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><b>400+ plugins, one search</b><span>Filter by source, see what is on, and turn things on without restarting for most of them.</span>
-<div class=vis><div class=chips><span class="chip on">All 416</span><span class=chip>Vencord 161</span><span class=chip>Shutcord 60</span><span class=chip>Equicord 177</span><span class=chip>Nightcord 18</span></div></div></div>
-<div class="f reveal"><svg viewBox="0 0 24 24"><circle cx=12 cy=8 r=4.5 /><path d="M7.5 12.5L6 21l6-3 6 3-1.5-8.5"/></svg><b>Custom badges</b><span>Sponsors get their own badges, with a link, and can hide or show them any time.</span></div>
-<div class="f reveal"><svg viewBox="0 0 24 24"><rect x=3 y=4 width=18 height=14 rx=2 /><path d="M8 21h8M12 18v3"/></svg><b>Shusktop</b><span>A desktop app with Shutcord built in. Does not touch your Discord.</span></div>
-<div class="f x reveal"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg><b>QuickCSS with Monaco</b><span>The editor from VS Code, right inside Discord.</span>
-<div class="vis code"><i>.sidebar</i> { <i>border-radius</i>: 14px; }<br><i>:root</i> { <i>--brand</i>: #5865f2; }</div></div>
-<div class="f w reveal"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 100 18 4 4 0 004-4 2 2 0 012-2h1a2 2 0 002-2 9 9 0 00-9-10z"/></svg><b>Make your profile yours</b><span>Colours, a banner, and a live preview, set from the website or in the app.</span>
-<div class=vis style="background:linear-gradient(135deg,#6366f1,#a855f7);color:#fff;border:0">Your profile card</div></div>
-<div class="f w reveal"><svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx=12 cy=12 r=9 /></svg><b>Larp, client side</b><span>Change how any name, avatar or badge looks to you. Only you see it.</span></div>
-<div class="f w reveal"><svg viewBox="0 0 24 24"><circle cx=12 cy=12 r=9 /><path d="M12 7v5l3 2"/></svg><b>Updates that tell you</b><span>A small popup when a new build is ready.</span></div>
-<div class="f w reveal"><svg viewBox="0 0 24 24"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg><b>Clean by default</b><span>Flat, quiet design. No clutter in your chat bar.</span></div>
+<section><div class=wrap><div class=two>
+<div class="blk reveal"><small>Always up to date</small><h3>New builds all the time</h3><p>Shutcord tells you when a new version is out and updates in one click. This is what is happening in the repo right now.</p><div class=commits id=commits><div class=sk style="height:46px"></div><div class=sk style="height:46px"></div><div class=sk style="height:46px"></div></div><a class="btn ghost" href=https://github.com/Shutcord/Shutcord/commits/main>View repository</a></div>
+<div class="blk reveal" id=badges><small>Sponsors</small><h3>Badges on your profile</h3><p>Sponsors get their own badges, with a link and a tooltip. Everyone running Shutcord sees them.</p><div class=tiers id=tiers></div><a class="btn ghost" href=/me>Manage my badges</a></div>
 </div></div></section>
 
-<section id=plugins><div class=wrap><div class="h reveal"><small>Plugins</small><h2>A few you will actually use</h2><p>Just a taste, there are hundreds more inside the app.</p></div>
-<div class="explore reveal"><div class=tools><input id=pq placeholder="Search plugins..."><div class=chips id=pch></div></div><div class=pl id=pl></div></div></div></section>
+<section id=shusktop><div class=wrap><div class=two>
+<div class="blk reveal"><small>Shusktop</small><h3>A desktop app, Shutcord built in</h3><p>Opens Discord in its own window with Shutcord already inside. Updates itself, lives in the tray, and does not touch your normal Discord.</p><div class=tray><div><i></i><span>Open Shusktop</span></div><div><i></i><span>Discord Stable</span><em>on</em></div><div><i></i><span>Keep running in the tray</span><em>on</em></div><div><i></i><span>Check for a Shutcord update</span></div></div><a class=btn href=/download/shusktop>Download Shusktop</a></div>
+<div class="blk reveal"><small>Your profile</small><h3>Colours and a banner</h3><p>Tint your profile card and add a banner from the website or in the app. Live preview included.</p><div class=prof><div class=pb></div><div class=pi><div class=a></div><b>Your name</b><small style="color:#d6d6dc">your.handle</small><div class=bd><i></i><i></i><i></i></div></div></div><a class="btn ghost" href=/me>Open my profile</a></div>
+</div></div></section>
 
-<section id=badges><div class=wrap><div class="h reveal"><small>Sponsors</small><h2>Support Shutcord, get badges</h2><p>Each tier gives you badge slots on your Discord profile. Everyone running Shutcord sees them.</p></div>
-<div class="tiers reveal" id=tiers><div class=sk></div><div class=sk></div><div class=sk></div></div></div></section>
+<section><div class=wrap><div class="h reveal"><small>There is more</small><h2>Built the way<br>it should be</h2></div>
+<div class=three>
+<div class="blk reveal"><div class=ico><svg viewBox="0 0 24 24"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg></div><h3>Open source</h3><p>All of it is on GitHub under the GPL. Read it, build it, change it.</p><a class="btn ghost" href=https://github.com/Shutcord/Shutcord>View source</a></div>
+<div class="blk reveal"><div class=ico><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></div><h3>Themes and QuickCSS</h3><p>Write your own CSS in the same editor VS Code uses, right inside Discord.</p><a class="btn ghost" href=#download>Try it</a></div>
+<div class="blk reveal"><div class=ico><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>No tracking</h3><p>Shutcord does not collect anything about you. Plugins that talk to a server say so.</p><a class="btn ghost" href=https://github.com/Shutcord/Shutcord>Check the code</a></div>
+</div></div></section>
 
 <section id=download><div class=wrap><div class="h reveal"><small>Download</small><h2>Get Shutcord</h2><p>Pick whichever you like. You can switch at any time.</p></div>
 <div class="dl reveal">
@@ -783,7 +842,7 @@ footer{border-top:1px solid var(--line);margin-top:80px;padding:28px 0 46px;colo
 <div class=card><h2>Source</h2><p>Build it yourself. Everything is on GitHub under the GPL.</p><a class="btn ghost" href=https://github.com/Shutcord/Shutcord>View on GitHub</a></div>
 </div></div></section>
 
-<section id=faq><div class=wrap><div class="h reveal"><small>FAQ</small><h2>Questions</h2></div>
+<section id=faq><div class=wrap><div class="h reveal"><small>FAQ</small><h2>Common questions</h2></div>
 <div class="faq reveal">
 <details><summary>How do I install it?</summary><p>Download the installer, open it, pick your Discord and press Install. Discord restarts and Shutcord shows up at the top of User Settings.</p></details>
 <details><summary>Windows says the installer is unknown. Is it safe?</summary><p>The installers are not signed yet, so Windows SmartScreen may warn. Press More info, then Run anyway. The source is on GitHub, you can read or build it yourself.</p></details>
@@ -793,31 +852,39 @@ footer{border-top:1px solid var(--line);margin-top:80px;padding:28px 0 46px;colo
 <details><summary>How do I get badges?</summary><p>Become a sponsor and your tier badges show up on your profile. Manage them any time from <a href=/me style="color:var(--txt)">your profile page</a>.</p></details>
 </div></div></section>
 
-<div class=wrap><div class="cta reveal"><h2>Ready when you are.</h2><p>It takes about a minute.</p><a class=btn href=/download/installer>Download Shutcord</a></div></div>
+<div class=wrap><div class="cta reveal"><h2>Ready when<br>you are.</h2><p>It takes about a minute.</p><a class=btn href=/download/installer>Download Shutcord</a></div></div>
 
-<footer><div class=wrap><span>Shutcord</span><a href=https://github.com/Shutcord/Shutcord>GitHub</a><a href=https://github.com/Shutcord/Shutcord/releases>Releases</a><a href=/me>My profile</a><span style="margin-left:auto">Not affiliated with Discord Inc. Client mods go against Discord's Terms of Service, use at your own risk.</span></div></footer>
+<footer><div class=wrap><div class=fg>
+<div><a class=brand href=/ style="padding:0"><img src=/logo.svg alt=""><span>Shutcord</span></a><p>A community built Discord client mod. Not affiliated with Discord Inc. Client mods go against Discord's Terms of Service, use at your own risk.</p></div>
+<div><h4>Product</h4><a href=#plugins>Plugins</a><a href=#badges>Badges</a><a href=#shusktop>Shusktop</a><a href=#download>Download</a></div>
+<div><h4>Resources</h4><a href=https://github.com/Shutcord/Shutcord>Source code</a><a href=https://github.com/Shutcord/Shutcord/releases>Releases</a><a href=https://github.com/Shutcord/ShutcordInstaller>Installer</a></div>
+<div><h4>Account</h4><a href=/me>My profile</a><a href=/admin>Dashboard</a></div>
+</div></div></footer>
 <script>
 var $=function(i){return document.getElementById(i)};
-var PL=[['Shutcord','ShutcordClock','A small clock floating in a corner of the window.'],['Shutcord','ShutcordLarp','Change how any name, avatar or badge looks to you. Only you see it.'],['Shutcord','ShutcordFocusMode','Hide the side lists with one shortcut.'],['Shutcord','ShutcordCountdown','Post a live countdown that shows in everyone\'s own time zone.'],['Shutcord','ShutcordAvatarShape','Pick the shape of avatars in chat and the member list.'],['Shutcord','ShutcordCleanChatBar','Choose which buttons stay in the message box.'],['Vencord','MessageLogger','See messages that were deleted or edited.'],['Vencord','ShowHiddenChannels','Show the channels you cannot open.'],['Vencord','BetterFolders','Show a folder\'s servers in their own sidebar.'],['Vencord','SpotifyControls','Spotify controls under your profile.'],['Vencord','ReviewDB','Read and write reviews on profiles.'],['Vencord','Decor','Custom avatar decorations.'],['Vencord','Translate','Translate messages with Google, DeepL or Kagi.'],['Vencord','ViewRaw','View the raw content of any message.'],['Vencord','FakeNitro','Send emojis and stickers without Nitro.'],['Vencord','VoiceMessages','Send voice messages from your computer.']];
-var SRC=['All','Shutcord','Vencord'],cur='All';
-function drawPl(){var q=$('pq').value.toLowerCase();$('pl').innerHTML=PL.filter(function(p){return(cur==='All'||p[0]===cur)&&(p[1]+p[2]).toLowerCase().indexOf(q)>=0}).map(function(p){return '<div class=pc2><b>'+p[1]+'<em>'+p[0]+'</em></b><span>'+p[2]+'</span></div>'}).join('')||'<div class=empty>Nothing matches. There are hundreds more in the app.</div>'}
-$('pch').innerHTML=SRC.map(function(s){return '<button class="chip'+(s===cur?' on':'')+'">'+s+'</button>'}).join('');
-$('pch').onclick=function(e){if(e.target.tagName!=='BUTTON')return;cur=e.target.textContent;[].forEach.call($('pch').children,function(c){c.classList.toggle('on',c.textContent===cur)});drawPl()};$('pq').oninput=drawPl;drawPl();
+var PL=[['Shutcord','ShutcordClock','A small clock floating in a corner of the window.'],['Shutcord','ShutcordLarp','Change how any name, avatar or badge looks to you.'],['Shutcord','ShutcordFocusMode','Hide the side lists with one shortcut.'],['Shutcord','ShutcordCountdown','A live countdown in everyone\'s own time zone.'],['Shutcord','ShutcordAvatarShape','Pick the shape of avatars in chat.'],['Shutcord','ShutcordCleanChatBar','Choose which buttons stay in the message box.'],['Vencord','MessageLogger','See messages that were deleted or edited.'],['Vencord','ShowHiddenChannels','Show the channels you cannot open.'],['Vencord','BetterFolders','Show a folder\'s servers in their own sidebar.'],['Vencord','SpotifyControls','Spotify controls under your profile.'],['Vencord','ReviewDB','Read and write reviews on profiles.'],['Vencord','Decor','Custom avatar decorations.'],['Vencord','Translate','Translate messages with Google, DeepL or Kagi.'],['Vencord','ViewRaw','View the raw content of any message.'],['Vencord','FakeNitro','Send emojis and stickers without Nitro.'],['Vencord','VoiceMessages','Send voice messages from your computer.']];
+function card(p){return '<div class=mc><b>'+p[1]+'<em>'+p[0]+'</em></b><span>'+p[2]+'</span></div>'}
+function fillRow(el,list){var h=list.map(card).join('');el.innerHTML=h+h}
+fillRow($('r1'),PL.slice(0,8));fillRow($('r2'),PL.slice(8));
 $('mockpl').innerHTML=PL.slice(0,6).map(function(p,i){return '<div class=pc2><div><b>'+p[1]+'</b><span>'+p[2]+'</span></div><label class=tg><input type=checkbox '+(i%3===2?'':'checked')+'><i></i></label></div>'}).join('');
-/* os aware button */
 var ua=navigator.userAgent,os=/Windows/.test(ua)?'Windows':/Mac/.test(ua)?'macOS':/Linux|X11/.test(ua)?'Linux':'';
-if(os==='Windows')$('dlmain').textContent='Download for Windows';else if(os)$('dlnote').textContent='You are on '+os+'. Shusktop works there, the installer is for Windows.';
-/* tiers + sponsor count */
+if(os==='Windows')$('dlmain').textContent='Download for Windows';else if(os)$('dlnote').textContent='You are on '+os+', Shusktop works there';
+function count(el,to){var s=null;function step(t){s=s||t;var p=Math.min(1,(t-s)/1100);el.textContent=Math.round(to*(1-Math.pow(1-p,3))).toLocaleString('en-US');if(p<1)requestAnimationFrame(step)}requestAnimationFrame(step)}
+function ago(d){var m=Math.max(1,Math.round((Date.now()-new Date(d))/60000));if(m<60)return m+'m';var h=Math.round(m/60);if(h<48)return h+'h';return Math.round(h/24)+'d'}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+fetch('/stats.json').then(function(r){return r.json()}).then(function(d){
+  $('commits').innerHTML=(d.commits||[]).slice(0,5).map(function(c){return '<div class=cm><code>'+esc(c.sha)+'</code><span>'+esc(c.message)+'</span><time>'+ago(c.date)+'</time></div>'}).join('')||'<small>Nothing to show right now.</small>';
+  if(d.downloads>0)count($('ndl'),d.downloads);else $('ndl').parentNode.style.display='none'
+}).catch(function(){$('commits').innerHTML='';$('ndl').parentNode.style.display='none'});
 fetch('/sponsors.json').then(function(r){return r.json()}).then(function(d){
   var t=Object.keys(d.tiers||{}).map(function(k){return d.tiers[k]}).sort(function(a,b){return a.usd-b.usd});
-  $('tiers').innerHTML=t.map(function(x){var dots='';for(var i=0;i<x.badges;i++)dots+='<i></i>';return '<div class=tier><b>'+x.name.replace(/[<>&]/g,'')+'</b><div class=pr>$'+x.usd+' <small>/ month</small></div><span class=mut>'+x.badges+' badge'+(x.badges===1?'':'s')+' on your profile</span><div class=sl>'+dots+'</div></div>'}).join('')||'<div class=empty>Sponsor tiers are coming soon.</div>';
-  var n=Object.keys(d.sponsors||{}).length;$('nsp').dataset.n=n;count($('nsp'));
-  var imgs=[];Object.keys(d.sponsors||{}).forEach(function(k){(d.sponsors[k].badges||[]).forEach(function(b){if(imgs.length<4&&b.badge)imgs.push(b.badge)})});$('floatb').innerHTML=imgs.map(function(u){return '<img src="'+u.replace(/"/g,'')+'" alt="">'}).join('');if(!imgs.length)$('floatb').remove()
-}).catch(function(){$('tiers').innerHTML='';$('floatb').remove()});
-/* count up + reveal */
-function count(el){var to=+el.dataset.n,s=null;function step(t){s=s||t;var p=Math.min(1,(t-s)/900);el.textContent=Math.round(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(step)}requestAnimationFrame(step)}
-var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');e.target.querySelectorAll&&e.target.querySelectorAll('[data-n]').forEach(function(n){if(n.id!=='nsp')count(n)});io.unobserve(e.target)}})},{threshold:.12});
-document.documentElement.classList.add('js');[].forEach.call(document.querySelectorAll('.reveal'),function(e){io.observe(e)});setTimeout(function(){[].forEach.call(document.querySelectorAll('.reveal'),function(e){e.classList.add('in')})},3500);
+  $('tiers').innerHTML=t.map(function(x){var dots='';for(var i=0;i<x.badges;i++)dots+='<i class=f></i>';return '<div class=tier><b>'+esc(x.name)+'</b><div class=pr>$'+x.usd+' <small>/ month</small></div><small>'+x.badges+' badge'+(x.badges===1?'':'s')+'</small><div class=sl>'+dots+'</div></div>'}).join('')||'<small>Sponsor tiers are coming soon.</small>';
+  var imgs=[];Object.keys(d.sponsors||{}).forEach(function(k){(d.sponsors[k].badges||[]).forEach(function(b){if(imgs.length<4&&b.badge)imgs.push(b.badge)})});
+  $('floatb').innerHTML=imgs.map(function(u){return '<img src="'+esc(u)+'" alt="">'}).join('');if(!imgs.length)$('floatb').remove()
+}).catch(function(){$('floatb').remove()});
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');if(e.target.querySelector('#n416'))count($('n416'),416);io.unobserve(e.target)}})},{threshold:.1});
+document.documentElement.classList.add('js');[].forEach.call(document.querySelectorAll('.reveal'),function(e){io.observe(e)});
+setTimeout(function(){[].forEach.call(document.querySelectorAll('.reveal'),function(e){e.classList.add('in')});if($('n416').textContent==='0')count($('n416'),416)},4000);
 </script></body></html>
 `);
 
@@ -986,33 +1053,33 @@ main{padding-bottom:90px}
 .top{display:flex;gap:16px;align-items:center;margin-top:28px}.top h1{font-size:24px}.top small{display:block}
 .lay{display:grid;grid-template-columns:320px 1fr;gap:20px;align-items:start}@media(max-width:800px){.lay{grid-template-columns:1fr}}
 .pv{position:sticky;top:78px}
-.pcard{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(180deg,var(--p,#2a2a30),var(--a,#2a2a30));transition:background .2s}
+.pcard{border-radius:26px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(180deg,var(--p,#2a2a30),var(--a,#2a2a30));transition:background .2s}
 .pbanner{height:108px;background:var(--p,#3a3a42) center/cover no-repeat}
 .pbody{padding:0 14px 14px}
 .pav{width:84px;height:84px;border-radius:50%;border:6px solid rgba(0,0,0,.55);background:#2f2f36 center/cover;margin-top:-44px;display:grid;place-items:center;font-size:30px;font-weight:700;color:#cfcfd6}
-.pin{background:rgba(0,0,0,.5);border-radius:12px;padding:12px;margin-top:10px}
+.pin{background:rgba(0,0,0,.5);border-radius:20px;padding:12px;margin-top:10px}
 .pname{font-size:19px;font-weight:700;display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pname img{width:18px;height:18px;border-radius:50%}
-.pbadges{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}.pbadges img{width:20px;height:20px}
+.pbadges{display:flex;gap:5px;margin-top:6px;flex-wrap:wrap}.pbadges img{width:22px;height:22px;border-radius:30%}
 .phand{color:#c8c8d0;font-size:13px}
 .sec{margin-top:12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#d6d6dc}
 .ln{height:8px;border-radius:4px;background:rgba(255,255,255,.14);margin-top:7px}
 .pnote{color:var(--dim);font-size:12px;margin:10px 2px 0;text-align:center}
 .pick{display:grid;gap:10px}.pr{display:flex;gap:10px;align-items:center}
-.sw{position:relative;width:46px;height:46px;border-radius:11px;border:1px solid var(--line2);overflow:hidden;flex:none}
+.sw{position:relative;width:46px;height:46px;border-radius:16px;border:1px solid var(--line2);overflow:hidden;flex:none}
 .sw input{position:absolute;inset:-8px;width:70px;height:70px;border:0;padding:0;cursor:pointer;background:none}
 .hex{display:flex;align-items:center;gap:6px;flex:1}.hex span{color:var(--mut)}
 .presets{display:flex;gap:7px;flex-wrap:wrap}
-.dot,.pair{border:2px solid transparent;cursor:pointer;padding:0;outline:1px solid var(--line2);background-clip:padding-box}.dot{width:26px;height:26px;border-radius:50%}.pair{height:38px;border-radius:9px}
+.dot,.pair{border:2px solid transparent;cursor:pointer;padding:0;outline:1px solid var(--line2);background-clip:padding-box}.dot{width:26px;height:26px;border-radius:50%}.pair{height:38px;border-radius:14px}
 .dot:hover,.pair:hover{background-color:inherit;border-color:#777}.dot.on,.pair.on{border-color:#fff}
 .pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
 .lab{font-size:12px;color:var(--mut);font-weight:600;margin:2px 0 -2px}
 .sw2{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.drop{border:1.5px dashed var(--line2);border-radius:12px;padding:18px;text-align:center;color:var(--mut);cursor:pointer;font-size:13px}.drop:hover,.drop.over{border-color:var(--mut);color:var(--txt);background:var(--panel2)}
-.thumb{height:84px;border-radius:10px;background:var(--panel2) center/cover;border:1px solid var(--line)}
+.drop{border:1.5px dashed var(--line2);border-radius:20px;padding:18px;text-align:center;color:var(--mut);cursor:pointer;font-size:13px}.drop:hover,.drop.over{border-color:var(--mut);color:var(--txt);background:var(--panel2)}
+.thumb{height:84px;border-radius:18px;background:var(--panel2) center/cover;border:1px solid var(--line)}
 details summary{cursor:pointer;color:var(--mut);font-size:13px;margin-top:12px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:rgba(13,13,15,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 0;z-index:15;transform:translateY(110%);transition:transform .2s}.bar.show{transform:none}
 .bar .wrap{display:flex;gap:10px;align-items:center;justify-content:flex-end}.bar span{margin-right:auto;color:var(--mut);font-size:14px}
-.lock{padding:14px 16px;border:1px dashed var(--line2);border-radius:12px;color:var(--mut);font-size:14px}
+.lock{padding:16px 18px;border:1px dashed var(--line2);border-radius:20px;color:var(--mut);font-size:14px}
 .meter{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin:10px 0 16px}.meter i{display:block;height:100%;background:var(--txt)}
 </style></head><body>
 <nav class=nav><div class=wrap><a class=brand href=/><img src=/logo.svg alt=""><span>Shutcord</span></a><span class=sp></span><div class=me id=who></div></div></nav>
