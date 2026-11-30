@@ -4,7 +4,10 @@
   "version": "1.0.0",
   "description": "Shutcord on its own: the Discord web app in a small desktop shell, with Shutcord built in",
   "main": "src/main.js",
-  "author": "Shutcord",
+  "author": {
+    "name": "Shutcord",
+    "email": "dzey@shut.wtf"
+  },
   "license": "GPL-3.0-or-later",
   "scripts": {
     "start": "electron .",
@@ -52,7 +55,8 @@
         "deb"
       ],
       "icon": "build/icon.png",
-      "category": "Network;InstantMessaging"
+      "category": "Network;InstantMessaging",
+      "maintainer": "Shutcord <dzey@shut.wtf>"
     },
     "mac": {
       "target": [
@@ -61,5 +65,6 @@
       "icon": "build/icon.png",
       "category": "public.app-category.social-networking"
     }
-  }
+  },
+  "homepage": "https://github.com/Shutcord/Shutcord"
 }
