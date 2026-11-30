@@ -698,7 +698,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--dim);fon
 <section id=download><div class=wrap><h2>Get Shutcord</h2><p>Pick whichever you prefer. You can switch at any time.</p>
 <div class=dl>
 <div class=card><h2>Installer</h2><p>Patches your existing Discord. Choose Stable, PTB or Canary, press Install, done.</p><a class=btn href=https://github.com/Shutcord/ShutcordInstaller/releases/latest>Download installer</a></div>
-<div class=card><h2>Shusktop</h2><p>A standalone desktop app with Shutcord built in. Does not touch your Discord install.</p><a class="btn ghost" href=https://github.com/Shutcord/Shutcord/tree/main/shusktop>Get Shusktop</a></div>
+<div class=card><h2>Shusktop</h2><p>A standalone desktop app with Shutcord built in. Does not touch your Discord install.</p><a class="btn ghost" href=https://github.com/Shutcord/Shutcord/releases/download/shusktop/Shusktop-Setup.exe>Download for Windows</a><small><a href=https://github.com/Shutcord/Shutcord/releases/tag/shusktop>Linux, macOS and portable</a></small></div>
 <div class=card><h2>Source</h2><p>Build it yourself. Everything is on GitHub under the GPL.</p><a class="btn ghost" href=https://github.com/Shutcord/Shutcord>View on GitHub</a></div>
 </div></div></section>
 
