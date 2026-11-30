@@ -6,7 +6,7 @@
 
 import * as DataStore from "@api/DataStore";
 import { SHUTCORD_API } from "@shared/api";
-import { RestAPI } from "@webpack/common";
+import { OAuth2AuthorizeModal, openModal, React, RestAPI } from "@webpack/common";
 
 /** Rejects with a readable message if something never answers, so the settings page cannot load forever */
 function withTimeout<T>(promise: Promise<T>, ms: number, what: string) {
@@ -19,29 +19,55 @@ function withTimeout<T>(promise: Promise<T>, ms: number, what: string) {
 const TOKEN_KEY = "Shutcord_account_token";
 let token: string | undefined;
 
-/** Signs in to the Shutcord server with the Discord account that is already logged in, no browser needed */
+/** Asks Discord for a login code without showing anything. Works when the request is accepted as is */
+async function silentCode(cfg: any): Promise<string | null> {
+    const query = new URLSearchParams({
+        client_id: cfg.clientId,
+        response_type: "code",
+        redirect_uri: cfg.redirectUri,
+        scope: "identify"
+    });
+    const res: any = await withTimeout(RestAPI.post({
+        url: `/oauth2/authorize?${query}`,
+        body: { authorize: true, permissions: "0" }
+    }), 20000, "Discord's login request");
+    const location = res?.body?.location;
+    return location ? new URL(location).searchParams.get("code") : null;
+}
+
+/** Shows Discord's own "Authorize" window, the same one every other login in Shutcord uses */
+function modalCode(cfg: any) {
+    return new Promise<string>((resolve, reject) => {
+        let done = false;
+        openModal((props: any) => React.createElement(OAuth2AuthorizeModal, {
+            ...props,
+            scopes: ["identify"],
+            responseType: "code",
+            redirectUri: cfg.redirectUri,
+            permissions: 0n,
+            clientId: cfg.clientId,
+            cancelCompletesFlow: false,
+            callback: ({ location }: any) => {
+                done = true;
+                const code = location ? new URL(location).searchParams.get("code") : null;
+                code ? resolve(code) : reject(new Error("Discord did not give a login code"));
+            }
+        }), {
+            onCloseCallback: () => { if (!done) reject(new Error("Login was cancelled")); }
+        });
+    });
+}
+
+/** Signs in to the Shutcord server with the Discord account that is already logged in */
 async function login() {
     const cfg = await withTimeout(fetch(`${SHUTCORD_API}/auth/config`).then(r => r.json()), 15000, "The Shutcord server");
     if (!cfg.clientId) throw new Error("Login is not set up on the Shutcord server");
 
-    const res: any = await withTimeout(RestAPI.post({
-        url: "/oauth2/authorize",
-        query: new URLSearchParams({
-            client_id: cfg.clientId,
-            response_type: "code",
-            redirect_uri: cfg.redirectUri,
-            scope: "identify"
-        }),
-        body: {
-            authorize: true,
-            integration_type: 0,
-            permissions: "0",
-            location_context: { guild_id: "10000", channel_id: "10000", channel_type: 10000 }
-        }
-    }), 20000, "Discord's login request");
-
-    const code = new URL(res.body.location).searchParams.get("code");
-    if (!code) throw new Error("Discord did not give a login code");
+    let code: string | null = null;
+    try {
+        code = await silentCode(cfg);
+    } catch { /* Discord refused the quiet way, ask the person to press Authorize instead */ }
+    code ??= await modalCode(cfg);
 
     const out = await withTimeout(fetch(`${SHUTCORD_API}/auth/client`, {
         method: "POST",
