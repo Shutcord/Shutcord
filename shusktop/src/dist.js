@@ -78,4 +78,4 @@ async function ensureDist() {
     return "updated";
 }
 
-module.exports = { ensureDist, distDir, installedVersion, latestVersion };
+module.exports = { hasDist: complete, ensureDist, distDir, installedVersion, latestVersion };

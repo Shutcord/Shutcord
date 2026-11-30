@@ -597,16 +597,16 @@ const server = createServer(async (req, res) => {
         }
         const dl = /^\/download\/(installer|shusktop)$/.exec(path);
         if (dl) {
-            const repo = dl[1] === "installer" ? "Shutcord/ShutcordInstaller" : "Shutcord/Shutcord";
+            const repo = "Shutcord/Shutcord", tag = dl[1];
             const page = `https://github.com/${repo}/releases`;
             try {
                 const ua = String(req.headers["user-agent"] || "");
                 const os = /Windows/i.test(ua) ? "win" : /Mac OS|Macintosh/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) ? "linux" : "win";
                 const want = { win: /(setup|install).*\.exe$|\.exe$/i, mac: /\.(dmg|pkg)$/i, linux: /\.appimage$/i }[os];
-                const key = repo + os, hit = dlCache.get(key);
+                const key = tag + os, hit = dlCache.get(key);
                 let url = hit && Date.now() - hit.t < 300000 ? hit.url : null;
                 if (!url) {
-                    const rel = await fetch(`https://api.github.com/repos/${repo}/releases/` + (dl[1] === "shusktop" ? "tags/shusktop" : "latest"), { headers: { accept: "application/vnd.github+json", "user-agent": "shutcord-site" } }).then(r => r.json());
+                    const rel = await fetch(`https://api.github.com/repos/${repo}/releases/tags/${tag}`, { headers: { accept: "application/vnd.github+json", "user-agent": "shutcord-site" } }).then(r => r.json());
                     const assets = (rel.assets || []).filter(a => want.test(a.name) && !/portable/i.test(a.name));
                     url = (assets.find(a => /setup|install/i.test(a.name)) || assets[0])?.browser_download_url;
                     if (url) dlCache.set(key, { url, t: Date.now() });
