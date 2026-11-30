@@ -9,12 +9,40 @@ import { Button } from "@components/Button";
 import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
+import { Switch } from "@components/Switch";
 import { reloadBadges } from "@utils/sponsorState";
 import { showToast, TextInput, useEffect, useRef, useState } from "@webpack/common";
 
 type Update = (info: AccountInfo) => void;
 
-function SlotRow({ item, onUpdate }: { item: SlotItem | null; onUpdate: Update; }) {
+function ShowSwitch({ item, info, onUpdate }: { item: SlotItem; info: AccountInfo; onUpdate: Update; }) {
+    const hidden = info.badges.find(b => b.url === item.badge)?.hidden ?? false;
+    const [busy, setBusy] = useState(false);
+
+    async function toggle(show: boolean) {
+        setBusy(true);
+        try {
+            const res = await accountFetch<{ badges: AccountInfo["badges"]; }>("/me/badges", {
+                method: "POST",
+                body: JSON.stringify({ url: item.badge, hidden: !show })
+            });
+            onUpdate({ ...info, badges: res.badges });
+            reloadBadges();
+        } catch (e: any) {
+            showToast({ text: e.message, variant: "critical" });
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return (
+        <div title={hidden ? "Hidden for everyone, turn on to show" : "Shown on your profile"} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <Switch checked={!hidden} onChange={toggle} disabled={busy} />
+        </div>
+    );
+}
+
+function SlotRow({ item, info, onUpdate }: { item: SlotItem | null; info: AccountInfo; onUpdate: Update; }) {
     const [tooltip, setTooltip] = useState(item?.tooltip ?? "");
     const [link, setLink] = useState(item?.link ?? "");
     const [file, setFile] = useState<File | null>(null);
@@ -77,6 +105,7 @@ function SlotRow({ item, onUpdate }: { item: SlotItem | null; onUpdate: Update; 
             <div style={{ flex: "2 1 220px" }}>
                 <TextInput placeholder="Link, opens after a confirmation (optional)" value={link} onChange={setLink} />
             </div>
+            {item && <ShowSwitch item={item} info={info} onUpdate={onUpdate} />}
             <Button size="small" disabled={busy} onClick={save}>{item ? "Save" : "Add"}</Button>
             {item && <Button size="small" variant="dangerPrimary" disabled={busy} onClick={remove}>Remove</Button>}
         </div>
@@ -108,15 +137,16 @@ function CustomBadgesTab() {
         <SettingsTab>
             <Heading>Custom Badges</Heading>
             <Paragraph style={{ margin: "4px 0 12px" }}>
-                {info.tier} gives you {info.slots} badge slot{info.slots === 1 ? "" : "s"}. {info.items.length} used.
-                Add a link and people who click your badge get asked before it opens.
+                {info.tier} gives you {info.slots} badge slot{info.slots === 1 ? "" : "s"}, {info.items.length} used.
+                The switch shows or hides a badge for everyone. Add a link and people who click your badge get asked before it opens.
             </Paragraph>
 
             {info.items.map(item => (
-                <SlotRow key={`${item.index}-${item.badge}`} item={item} onUpdate={setInfo} />
+                <SlotRow key={`${item.index}-${item.badge}`} item={item} info={info} onUpdate={setInfo} />
             ))}
-            {empty > 0 && <SlotRow key={`new-${info.items.length}`} item={null} onUpdate={setInfo} />}
-            {empty > 1 && <Paragraph style={{ opacity: 0.7 }}>{empty - 1} more free slot{empty === 2 ? "" : "s"} after this one.</Paragraph>}
+            {Array.from({ length: empty }, (_, i) => (
+                <SlotRow key={`new-${info.items.length}-${i}`} item={null} info={info} onUpdate={setInfo} />
+            ))}
         </SettingsTab>
     );
 }

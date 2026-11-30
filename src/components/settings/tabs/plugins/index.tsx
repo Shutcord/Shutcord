@@ -201,7 +201,7 @@ function PluginSettings({ onlyEnabled = false }: { onlyEnabled?: boolean; }) {
         if (!pluginFilter(p)) continue;
 
         const origin = getPluginOrigin(p);
-        sourceCounts[origin]++;
+        if (!onlyEnabled || isPluginEnabled(p.name)) sourceCounts[origin]++;
 
         const isRequired = p.required || p.isDependency || depMap[p.name]?.some(d => settings.plugins[d].enabled);
 
@@ -229,7 +229,7 @@ function PluginSettings({ onlyEnabled = false }: { onlyEnabled?: boolean; }) {
         } else if (searchValue.view === "custom") {
             continue;
         } else if (onlyEnabled) {
-            if (isPluginEnabled(p.name)) enabledPlugins.push(makeCard(p));
+            if (isPluginEnabled(p.name) && inSource(origin, searchValue.source)) enabledPlugins.push(makeCard(p));
         } else if (inSource(origin, searchValue.source)) {
             plugins.push(makeCard(p));
         }
