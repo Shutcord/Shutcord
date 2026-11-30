@@ -776,10 +776,10 @@ section{padding:110px 0 0}
 .mrow{display:flex;gap:12px;width:max-content;animation:mv 60s linear infinite}.mrow.r{animation-direction:reverse;animation-duration:70s}.marq:hover .mrow{animation-play-state:paused}
 @keyframes mv{to{transform:translateX(-50%)}}
 .mc{width:280px;flex:none;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:16px 18px}.mc b{font-size:14.5px;display:flex;align-items:center;gap:8px}.mc em{font-style:normal;color:var(--dim);font-size:11px;border:1px solid var(--line2);border-radius:999px;padding:0 8px;font-weight:500}.mc span{display:block;color:var(--mut);font-size:13px;margin-top:4px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:820px){.two{grid-template-columns:1fr}}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}.two>*{min-width:0}@media(max-width:820px){.two{grid-template-columns:1fr}}
 .blk{background:var(--panel);border:1px solid var(--line);border-radius:32px;padding:34px;display:flex;flex-direction:column;overflow:hidden;position:relative;transition:border-color .2s}.blk:hover{border-color:var(--line2)}
 .blk small{color:var(--dim);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase}.blk h3{font-size:28px;letter-spacing:-.035em;margin:10px 0 10px;line-height:1.1}.blk p{color:var(--mut);margin:0 0 22px;font-size:15.5px}.blk .btn{align-self:flex-start;margin-top:auto}
-.commits{display:grid;gap:8px;margin:0 0 22px}.cm{display:flex;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:11px 16px;font-size:13.5px}.cm code{font:12px ui-monospace,Consolas,monospace;color:var(--dim)}.cm span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cm time{color:var(--dim);font-size:12px}
+.commits{display:grid;gap:8px;margin:0 0 22px}.cm{display:flex;gap:12px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:11px 16px;font-size:13.5px}.cm code{font:12px ui-monospace,Consolas,monospace;color:var(--dim)}.cm{min-width:0}.cm span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cm time{color:var(--dim);font-size:12px}
 .tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:0 0 22px}
 .tier{background:var(--bg);border:1px solid var(--line);border-radius:24px;padding:18px;display:grid;gap:4px}.tier b{font-size:15px}.tier .pr{font-size:30px;font-weight:780;letter-spacing:-.04em}.tier .pr small{font-size:13px;color:var(--mut);font-weight:500}
 .tier .sl{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.tier .sl i{width:26px;height:26px;border-radius:30%;border:1px dashed var(--line2)}.tier .sl i.f{border:0;background:var(--line2)}
@@ -810,7 +810,7 @@ footer{border-top:1px solid var(--line);margin-top:100px;padding:56px 0 50px}
 <div class="shot reveal"><div class=bar><i></i><i></i><i></i></div><div class=body>
 <aside><small>Shutcord settings</small><div>Shutcord</div><div class=on>Plugins</div><div>Enabled plugins</div><div>Themes</div><div>Custom badges</div><div>Updater</div><div>Cloud</div></aside>
 <main><div class=s>Search for a plugin...</div><div class=pg id=mockpl></div></main>
-<div class=floatb id=floatb></div></div></div>
+</div></div>
 </header>
 
 <section id=plugins><div class=wrap><div class="h reveal"><small>Why Shutcord?</small><h2>Every plugin you want,<br>in one place</h2></div>
@@ -879,9 +879,7 @@ fetch('/stats.json').then(function(r){return r.json()}).then(function(d){
 fetch('/sponsors.json').then(function(r){return r.json()}).then(function(d){
   var t=Object.keys(d.tiers||{}).map(function(k){return d.tiers[k]}).sort(function(a,b){return a.usd-b.usd});
   $('tiers').innerHTML=t.map(function(x){var dots='';for(var i=0;i<x.badges;i++)dots+='<i class=f></i>';return '<div class=tier><b>'+esc(x.name)+'</b><div class=pr>$'+x.usd+' <small>/ month</small></div><small>'+x.badges+' badge'+(x.badges===1?'':'s')+'</small><div class=sl>'+dots+'</div></div>'}).join('')||'<small>Sponsor tiers are coming soon.</small>';
-  var imgs=[];Object.keys(d.sponsors||{}).forEach(function(k){(d.sponsors[k].badges||[]).forEach(function(b){if(imgs.length<4&&b.badge)imgs.push(b.badge)})});
-  $('floatb').innerHTML=imgs.map(function(u){return '<img src="'+esc(u)+'" alt="">'}).join('');if(!imgs.length)$('floatb').remove()
-}).catch(function(){$('floatb').remove()});
+}).catch(function(){});
 var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');if(e.target.querySelector('#n416'))count($('n416'),416);io.unobserve(e.target)}})},{threshold:.1});
 document.documentElement.classList.add('js');[].forEach.call(document.querySelectorAll('.reveal'),function(e){io.observe(e)});
 setTimeout(function(){[].forEach.call(document.querySelectorAll('.reveal'),function(e){e.classList.add('in')});if($('n416').textContent==='0')count($('n416'),416)},4000);
