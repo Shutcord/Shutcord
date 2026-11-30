@@ -47,7 +47,8 @@
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
-      "perMachine": false
+      "perMachine": false,
+      "artifactName": "Shusktop-Setup.${ext}"
     },
     "linux": {
       "target": [
@@ -56,14 +57,19 @@
       ],
       "icon": "build/icon.png",
       "category": "Network;InstantMessaging",
-      "maintainer": "Shutcord <dzey@shut.wtf>"
+      "maintainer": "Shutcord <dzey@shut.wtf>",
+      "artifactName": "Shusktop.${ext}"
     },
     "mac": {
       "target": [
         "dmg"
       ],
       "icon": "build/icon.png",
-      "category": "public.app-category.social-networking"
+      "category": "public.app-category.social-networking",
+      "artifactName": "Shusktop.${ext}"
+    },
+    "portable": {
+      "artifactName": "Shusktop-Portable.${ext}"
     }
   },
   "homepage": "https://github.com/Shutcord/Shutcord"
