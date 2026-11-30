@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { AccountInfo, accountFetch, fileToBase64, SlotItem } from "@api/ShutcordAccount";
+import { AccountInfo, accountFetch, errorText, fileToBase64, SlotItem } from "@api/ShutcordAccount";
 import { Button } from "@components/Button";
 import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
@@ -90,7 +90,7 @@ function CustomBadgesTab() {
 
     useEffect(() => {
         setError("");
-        accountFetch<AccountInfo>("/me/account").then(setInfo).catch(e => setError(e?.message || String(e)));
+        accountFetch<AccountInfo>("/me/account").then(setInfo).catch(e => setError(errorText(e)));
     }, [attempt]);
 
     if (error) return (
