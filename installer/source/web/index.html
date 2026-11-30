@@ -7,10 +7,11 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%20512%20512%22%20width=%22512%22%20height=%22512%22%3E%3Crect%20width=%22512%22%20height=%22512%22%20rx=%22112%22%20fill=%22%2318181b%22/%3E%3Cg%20transform=%22translate%28256%20256%29%20scale%28.8%29%20translate%28-340%20-200%29%22%3E%3Cdefs%3E%3Cmask%20id=%22m%22%20maskUnits=%22userSpaceOnUse%22%20x=%220%22%20y=%220%22%20width=%22640%22%20height=%22400%22%3E%3Crect%20width=%22640%22%20height=%22400%22%20fill=%22%23fff%22/%3E%3Cg%20transform=%22translate%28405%20200%29%20rotate%28-6%29%20scale%280.351123595505618%20-0.351123595505618%29%20translate%28-389.0%20-344.0%29%22%3E%3Cpath%20d=%22M733%20405H522Q522%20465%20490.5%20500.0Q459%20535%20401%20535Q334%20535%20302.5%20493.0Q271%20451%20271%20376V312Q271%20238%20302.5%20195.5Q334%20153%20399%20153Q463%20153%20496.0%20186.0Q529%20219%20529%20279H733Q733%20138%20646.5%2063.0Q560%20-12%20402%20-12Q226%20-12%20135.5%2078.0Q45%20168%2045%20344Q45%20520%20135.5%20610.0Q226%20700%20402%20700Q555%20700%20644.0%20623.5Q733%20547%20733%20405Z%22%20stroke-linejoin=%22round%22%20stroke-width=%2228.48%22%20fill=%22%23000%22%20stroke=%22%23000%22/%3E%3C/g%3E%3C/mask%3E%3C/defs%3E%3Cg%20mask=%22url%28%23m%29%22%3E%3Cg%20transform=%22translate%28200%20200%29%20rotate%28-6%29%20scale%280.351123595505618%20-0.351123595505618%29%20translate%28-364.5%20-344.0%29%22%3E%3Cpath%20d=%22M667%20488V476H460V480Q460%20510%20438.0%20530.0Q416%20550%20371%20550Q327%20550%20303.5%20537.0Q280%20524%20280%20505Q280%20478%20312.0%20465.0Q344%20452%20415%20438Q498%20421%20551.5%20402.5Q605%20384%20645.0%20342.0Q685%20300%20686%20228Q686%20106%20603.5%2047.0Q521%20-12%20383%20-12Q222%20-12%20132.5%2042.0Q43%2096%2043%20233H252Q252%20181%20279.0%20163.5Q306%20146%20363%20146Q405%20146%20432.5%20155.0Q460%20164%20460%20192Q460%20217%20429.5%20229.5Q399%20242%20330%20256Q246%20274%20191.0%20293.5Q136%20313%2095.0%20358.0Q54%20403%2054%20480Q54%20593%20141.5%20646.5Q229%20700%20363%20700Q495%20700%20580.0%20646.5Q665%20593%20667%20488Z%22%20stroke-linejoin=%22round%22%20stroke-width=%2228.48%22%20fill=%22%2371717a%22%20stroke=%22%2371717a%22/%3E%3C/g%3E%3C/g%3E%3Cg%20transform=%22translate%28405%20200%29%20rotate%28-6%29%20scale%280.351123595505618%20-0.351123595505618%29%20translate%28-389.0%20-344.0%29%22%3E%3Cpath%20d=%22M733%20405H522Q522%20465%20490.5%20500.0Q459%20535%20401%20535Q334%20535%20302.5%20493.0Q271%20451%20271%20376V312Q271%20238%20302.5%20195.5Q334%20153%20399%20153Q463%20153%20496.0%20186.0Q529%20219%20529%20279H733Q733%20138%20646.5%2063.0Q560%20-12%20402%20-12Q226%20-12%20135.5%2078.0Q45%20168%2045%20344Q45%20520%20135.5%20610.0Q226%20700%20402%20700Q555%20700%20644.0%20623.5Q733%20547%20733%20405Z%22%20stroke-linejoin=%22round%22%20stroke-width=%2228.48%22%20fill=%22%23e4e4e7%22%20stroke=%22%23e4e4e7%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
 <style>
 :root {
-    --bg: #0f0f10;
-    --panel: #151518;
-    --line: #26262a;
-    --line-hi: #3a3a41;
+    --bg: #0d0d0f;
+    --panel: #141416;
+    --panel-hi: #1a1a1d;
+    --line: #232326;
+    --line-hi: #36363c;
     --text: #e4e4e8;
     --muted: #84848e;
     --dim: #5a5a63;
@@ -25,16 +26,17 @@ body {
     -webkit-font-smoothing: antialiased;
     user-select: none;
     display: flex; flex-direction: column;
-    padding: 26px 30px 20px;
+    padding: 28px 34px 18px;
 }
 
-header { display: flex; align-items: center; gap: 14px; }
-.mark { width: 72px; height: 42px; flex: none; margin: 0 4px 0 2px; }
-.title b { display: block; font-size: 20px; font-weight: 650; letter-spacing: -.01em; }
-.title span { color: var(--muted); font-size: 12.5px; }
-.ver { margin-left: auto; color: var(--dim); font-size: 12px; font-variant-numeric: tabular-nums; }
+header { display: flex; align-items: center; gap: 16px; }
+.tile { width: 64px; height: 64px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line-hi); display: grid; place-items: center; flex: none; }
+.mark { width: 48px; height: 28px; }
+.title b { display: block; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.title span { color: var(--muted); font-size: 13px; }
+.ver { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; }
 
-.rule { height: 1px; background: var(--line); margin: 20px 0 18px; }
+.rule { height: 1px; background: var(--line); margin: 22px 0 20px; }
 
 .view { display: none; flex: 1; min-height: 0; flex-direction: column; }
 .view.show { display: flex; animation: fade .18s ease-out; }
@@ -46,9 +48,9 @@ header { display: flex; align-items: center; gap: 14px; }
 
 .list { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
 .list::-webkit-scrollbar { width: 8px; } .list::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
-.row { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); transition: border-color .12s; }
-.row:hover { border-color: var(--line-hi); }
-.badge { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--line-hi); display: grid; place-items: center; font-weight: 700; font-size: 14px; color: var(--muted); flex: none; }
+.row { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); transition: border-color .12s, background .12s; }
+.row:hover { border-color: var(--line-hi); background: var(--panel-hi); }
+.badge { width: 40px; height: 40px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line-hi); display: grid; place-items: center; font-weight: 700; font-size: 15px; color: var(--text); flex: none; }
 .info { min-width: 0; flex: 1; }
 .info b { font-weight: 600; font-size: 14.5px; }
 .state { color: var(--muted); font-size: 12px; margin-left: 8px; }
@@ -57,7 +59,7 @@ header { display: flex; align-items: center; gap: 14px; }
 .path { color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: text; }
 .acts { display: flex; gap: 8px; flex: none; }
 
-button { font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; border-radius: 8px; padding: 7px 15px; border: 1px solid var(--line-hi); background: transparent; color: var(--text); transition: background .12s, border-color .12s, opacity .12s; }
+button { font: inherit; font-weight: 600; font-size: 13px; cursor: pointer; border-radius: 10px; padding: 8px 16px; border: 1px solid var(--line-hi); background: transparent; color: var(--text); transition: background .12s, border-color .12s, opacity .12s; }
 button:hover:not(:disabled) { background: rgba(255,255,255,.06); border-color: #52525a; }
 button:disabled { opacity: .3; cursor: not-allowed; }
 button:focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }
@@ -81,8 +83,10 @@ footer a { color: var(--muted); text-decoration: none; cursor: pointer; }
 footer a:hover { color: var(--text); text-decoration: underline; }
 
 /* progress + result */
-.center { margin: auto; width: 100%; max-width: 420px; }
-.center h2 { font-size: 19px; font-weight: 650; letter-spacing: -.01em; }
+.center { margin: auto; width: 100%; max-width: 440px; text-align: center; }
+.center .steps { text-align: left; }
+.center .tick { margin-left: auto; margin-right: auto; }
+.center h2 { font-size: 22px; font-weight: 650; letter-spacing: -.01em; }
 .center p { color: var(--muted); margin-top: 4px; }
 .steps { list-style: none; padding: 0; margin: 22px 0 0; }
 .steps li { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: var(--dim); }
@@ -99,8 +103,9 @@ footer a:hover { color: var(--text); text-decoration: underline; }
 .bar { height: 3px; background: var(--line); border-radius: 3px; margin-top: 18px; overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: var(--text); transition: width .35s ease; }
 .err { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line-hi); border-radius: 8px; color: var(--text); font-size: 12.5px; user-select: text; word-break: break-word; }
-.btns { display: flex; gap: 8px; margin-top: 22px; }
-.tick { width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--text); display: grid; place-items: center; margin-bottom: 16px; }
+.btns { display: flex; gap: 8px; margin-top: 24px; justify-content: center; }
+.closenote { margin-top: 18px; padding: 10px 14px; border: 1px dashed var(--line-hi); border-radius: 10px; color: var(--muted); font-size: 13px; }
+.tick { width: 56px; height: 56px; border-radius: 50%; border: 1.5px solid var(--text); display: grid; place-items: center; margin-bottom: 16px; }
 .tick svg { width: 22px; height: 22px; fill: none; stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .tag { margin-left: 8px; padding: 1px 7px; border: 1px solid var(--line-hi); border-radius: 999px; color: var(--muted); font-size: 11px; font-weight: 500; vertical-align: 1px; }
 button.rm { padding: 7px 10px; line-height: 0; }
@@ -130,8 +135,8 @@ body.lic footer { display: none; }
 </head>
 <body>
 <header>
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="100 60 480 280" class="mark" aria-hidden="true"><defs><mask id="hm" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="400"><rect width="640" height="400" fill="#fff"/><g transform="translate(405 200) rotate(-6) scale(0.351123595505618 -0.351123595505618) translate(-389.0 -344.0)"><path d="M733 405H522Q522 465 490.5 500.0Q459 535 401 535Q334 535 302.5 493.0Q271 451 271 376V312Q271 238 302.5 195.5Q334 153 399 153Q463 153 496.0 186.0Q529 219 529 279H733Q733 138 646.5 63.0Q560 -12 402 -12Q226 -12 135.5 78.0Q45 168 45 344Q45 520 135.5 610.0Q226 700 402 700Q555 700 644.0 623.5Q733 547 733 405Z" stroke-linejoin="round" stroke-width="28.48" fill="#000" stroke="#000"/></g></mask></defs><g mask="url(#hm)"><g transform="translate(200 200) rotate(-6) scale(0.351123595505618 -0.351123595505618) translate(-364.5 -344.0)"><path d="M667 488V476H460V480Q460 510 438.0 530.0Q416 550 371 550Q327 550 303.5 537.0Q280 524 280 505Q280 478 312.0 465.0Q344 452 415 438Q498 421 551.5 402.5Q605 384 645.0 342.0Q685 300 686 228Q686 106 603.5 47.0Q521 -12 383 -12Q222 -12 132.5 42.0Q43 96 43 233H252Q252 181 279.0 163.5Q306 146 363 146Q405 146 432.5 155.0Q460 164 460 192Q460 217 429.5 229.5Q399 242 330 256Q246 274 191.0 293.5Q136 313 95.0 358.0Q54 403 54 480Q54 593 141.5 646.5Q229 700 363 700Q495 700 580.0 646.5Q665 593 667 488Z" stroke-linejoin="round" stroke-width="28.48" fill="#71717a" stroke="#71717a"/></g></g><g transform="translate(405 200) rotate(-6) scale(0.351123595505618 -0.351123595505618) translate(-389.0 -344.0)"><path d="M733 405H522Q522 465 490.5 500.0Q459 535 401 535Q334 535 302.5 493.0Q271 451 271 376V312Q271 238 302.5 195.5Q334 153 399 153Q463 153 496.0 186.0Q529 219 529 279H733Q733 138 646.5 63.0Q560 -12 402 -12Q226 -12 135.5 78.0Q45 168 45 344Q45 520 135.5 610.0Q226 700 402 700Q555 700 644.0 623.5Q733 547 733 405Z" stroke-linejoin="round" stroke-width="28.48" fill="#d4d4d8" stroke="#d4d4d8"/></g></svg>
-    <div class="title"><b>Shutcord</b><span>Installer</span></div>
+    <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="100 60 480 280" class="mark" aria-hidden="true"><defs><mask id="hm" maskUnits="userSpaceOnUse" x="0" y="0" width="640" height="400"><rect width="640" height="400" fill="#fff"/><g transform="translate(405 200) rotate(-6) scale(0.351123595505618 -0.351123595505618) translate(-389.0 -344.0)"><path d="M733 405H522Q522 465 490.5 500.0Q459 535 401 535Q334 535 302.5 493.0Q271 451 271 376V312Q271 238 302.5 195.5Q334 153 399 153Q463 153 496.0 186.0Q529 219 529 279H733Q733 138 646.5 63.0Q560 -12 402 -12Q226 -12 135.5 78.0Q45 168 45 344Q45 520 135.5 610.0Q226 700 402 700Q555 700 644.0 623.5Q733 547 733 405Z" stroke-linejoin="round" stroke-width="28.48" fill="#000" stroke="#000"/></g></mask></defs><g mask="url(#hm)"><g transform="translate(200 200) rotate(-6) scale(0.351123595505618 -0.351123595505618) translate(-364.5 -344.0)"><path d="M667 488V476H460V480Q460 510 438.0 530.0Q416 550 371 550Q327 550 303.5 537.0Q280 524 280 505Q280 478 312.0 465.0Q344 452 415 438Q498 421 551.5 402.5Q605 384 645.0 342.0Q685 300 686 228Q686 106 603.5 47.0Q521 -12 383 -12Q222 -12 132.5 42.0Q43 96 43 233H252Q252 181 279.0 163.5Q306 146 363 146Q405 146 432.5 155.0Q460 164 460 192Q460 217 429.5 229.5Q399 242 330 256Q246 274 191.0 293.5Q136 313 95.0 358.0Q54 403 54 480Q54 593 141.5 646.5Q229 700 363 700Q495 700 580.0 646.5Q665 593 667 488Z" stroke-linejoin="round" stroke-width="28.48" fill="#71717a" stroke="#71717a"/></g></g><g transform="translate(405 200) rotate(-6) scale(0.351123595505618 -0.351123595505618) translate(-389.0 -344.0)"><path d="M733 405H522Q522 465 490.5 500.0Q459 535 401 535Q334 535 302.5 493.0Q271 451 271 376V312Q271 238 302.5 195.5Q334 153 399 153Q463 153 496.0 186.0Q529 219 529 279H733Q733 138 646.5 63.0Q560 -12 402 -12Q226 -12 135.5 78.0Q45 168 45 344Q45 520 135.5 610.0Q226 700 402 700Q555 700 644.0 623.5Q733 547 733 405Z" stroke-linejoin="round" stroke-width="28.48" fill="#d4d4d8" stroke="#d4d4d8"/></g></svg></div>
+    <div class="title"><b>Shutcord</b><span>Set up Shutcord on your Discord</span></div>
     <div class="ver" id="ver"></div>
 </header>
 <div class="rule"></div>
@@ -183,8 +188,8 @@ body.lic footer { display: none; }
         <div class="btns">
             <button class="solid" id="dLaunch">Launch Discord</button>
             <button id="dBack">Back</button>
-            <button id="dQuit">Close</button>
         </div>
+        <div class="closenote" id="dClose">You can close this window now.</div>
     </div>
 </section>
 
@@ -193,7 +198,6 @@ body.lic footer { display: none; }
     <a id="licLink">License</a>
     <a data-href="https://github.com/Shutcord/Shutcord">GitHub</a>
 </footer>
-<div class="closed" id="closed">You can close this window.</div>
 
 <script>
 const token = new URLSearchParams(location.search).get("t") || "";
@@ -264,9 +268,10 @@ function finish(kind, s) {
     const ok = !!s.success, inst = kind === "install";
     $("dIcon").innerHTML = ok ? '<path d="M5 12.5l4.5 4.5L19 7.5"/>' : '<path d="M6 6l12 12M18 6L6 18"/>';
     $("dTitle").textContent = ok ? (inst ? "Shutcord is installed" : "Shutcord removed") : (inst ? "Install failed" : "Couldn't remove it");
-    $("dSub").textContent = ok ? (inst ? "Start Discord and open User Settings. Shutcord is at the top of the sidebar." : "Discord is back to normal.") : "Your Discord was left as it was.";
+    $("dSub").textContent = ok ? (inst ? "Open Discord, then User Settings. Shutcord is at the top of the sidebar." : "Discord is back to normal.") : "Your Discord was left as it was.";
     const err = $("dErr"); err.style.display = ok ? "none" : "block"; err.textContent = s.error || "";
     $("dLaunch").style.display = ok && state && state.os === "windows" ? "" : "none";
+    $("dClose").style.display = ok ? "" : "none";
     show("vDone"); refresh().catch(() => {});
 }
 
@@ -282,8 +287,6 @@ $("dLaunch").onclick = async () => { const b = $("dLaunch"); b.disabled = true; 
 $("customToggle").onclick = () => { $("custom").classList.toggle("open"); $("customPath").focus(); };
 $("customAdd").onclick = async () => { const p = $("customPath").value.trim(); if (!p) return; const r = await api("custom", { path: p }); if (r.ok) { $("customPath").value = ""; $("custom").classList.remove("open"); await refresh(); } else alert(r.message); };
 $("customPath").addEventListener("keydown", e => { if (e.key === "Enter") $("customAdd").click(); });
-async function quit() { try { await api("quit", {}); } catch {} clearInterval(pt); $("closed").classList.add("show"); window.close(); }
-$("dQuit").onclick = quit;
 
 let licFirstRun = false;
 function openLicense(firstRun) {
