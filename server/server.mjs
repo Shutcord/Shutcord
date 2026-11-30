@@ -595,6 +595,25 @@ const server = createServer(async (req, res) => {
             writeJson(F.profiles, all);
             return send(res, 200, { id, profile: all[id] });
         }
+        const dl = /^\/download\/(installer|shusktop)$/.exec(path);
+        if (dl) {
+            const repo = dl[1] === "installer" ? "Shutcord/ShutcordInstaller" : "Shutcord/Shutcord";
+            const page = `https://github.com/${repo}/releases` + (dl[1] === "shusktop" ? "/tag/shusktop" : "/latest");
+            try {
+                const ua = String(req.headers["user-agent"] || "");
+                const os = /Windows/i.test(ua) ? "win" : /Mac OS|Macintosh/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) ? "linux" : "win";
+                const want = { win: /(setup|install).*\.exe$|\.exe$/i, mac: /\.(dmg|pkg)$/i, linux: /\.appimage$/i }[os];
+                const key = repo + os, hit = dlCache.get(key);
+                let url = hit && Date.now() - hit.t < 300000 ? hit.url : null;
+                if (!url) {
+                    const rel = await fetch(`https://api.github.com/repos/${repo}/releases/` + (dl[1] === "shusktop" ? "tags/shusktop" : "latest"), { headers: { accept: "application/vnd.github+json", "user-agent": "shutcord-site" } }).then(r => r.json());
+                    const assets = (rel.assets || []).filter(a => want.test(a.name) && !/portable/i.test(a.name));
+                    url = (assets.find(a => /setup|install/i.test(a.name)) || assets[0])?.browser_download_url;
+                    if (url) dlCache.set(key, { url, t: Date.now() });
+                }
+                return send(res, 302, "", { location: url || page });
+            } catch { return send(res, 302, "", { location: page }); }
+        }
         if (path === "/" ) return html(res, LANDING_PAGE);
         if (path === "/logo.svg") return send(res, 200, LOGO_SVG, { "content-type": "image/svg+xml", "cache-control": "public, max-age=86400" });
         send(res, 404, { error: "not found" });
@@ -603,6 +622,8 @@ const server = createServer(async (req, res) => {
         if (!e.status) console.error(e);
     }
 });
+
+const dlCache = new Map();
 
 const LOGO_SVG = String.raw`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 512" width="610" height="512"><g transform="translate(-10 55)"><defs><mask id="m" maskUnits="userSpaceOnUse" x="-100" y="-100" width="900" height="800"><rect x="-100" y="-100" width="900" height="800" fill="#fff"/><g transform="translate(428 262) rotate(-6) scale(0.46 -0.46) translate(-389 -344)"><path d="M733 405H522Q522 465 490.5 500.0Q459 535 401 535Q334 535 302.5 493.0Q271 451 271 376V312Q271 238 302.5 195.5Q334 153 399 153Q463 153 496.0 186.0Q529 219 529 279H733Q733 138 646.5 63.0Q560 -12 402 -12Q226 -12 135.5 78.0Q45 168 45 344Q45 520 135.5 610.0Q226 700 402 700Q555 700 644.0 623.5Q733 547 733 405Z" stroke-linejoin="round" stroke-width="56" fill="#000" stroke="#000"/></g></mask></defs><g mask="url(#m)"><g transform="translate(190 140) rotate(-6) scale(0.46 -0.46) translate(-364.5 -344)"><path d="M667 488V476H460V480Q460 510 438.0 530.0Q416 550 371 550Q327 550 303.5 537.0Q280 524 280 505Q280 478 312.0 465.0Q344 452 415 438Q498 421 551.5 402.5Q605 384 645.0 342.0Q685 300 686 228Q686 106 603.5 47.0Q521 -12 383 -12Q222 -12 132.5 42.0Q43 96 43 233H252Q252 181 279.0 163.5Q306 146 363 146Q405 146 432.5 155.0Q460 164 460 192Q460 217 429.5 229.5Q399 242 330 256Q246 274 191.0 293.5Q136 313 95.0 358.0Q54 403 54 480Q54 593 141.5 646.5Q229 700 363 700Q495 700 580.0 646.5Q665 593 667 488Z" stroke-linejoin="round" stroke-width="28" fill="#a1a1aa" stroke="#a1a1aa"/></g></g><g transform="translate(428 262) rotate(-6) scale(0.46 -0.46) translate(-389 -344)"><path d="M733 405H522Q522 465 490.5 500.0Q459 535 401 535Q334 535 302.5 493.0Q271 451 271 376V312Q271 238 302.5 195.5Q334 153 399 153Q463 153 496.0 186.0Q529 219 529 279H733Q733 138 646.5 63.0Q560 -12 402 -12Q226 -12 135.5 78.0Q45 168 45 344Q45 520 135.5 610.0Q226 700 402 700Q555 700 644.0 623.5Q733 547 733 405Z" stroke-linejoin="round" stroke-width="28" fill="#e4e4e7" stroke="#e4e4e7"/></g></g></svg>`;
 
@@ -682,7 +703,7 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--dim);fon
 <header class="wrap hero"><img src=/logo.svg alt=Shutcord>
 <h1>Discord, your way.</h1>
 <p>Shutcord is a client mod built on Vencord. Plugins, themes, custom badges and a desktop app of its own, all in one clean package.</p>
-<div class=row><a class=btn href=https://github.com/Shutcord/ShutcordInstaller/releases/latest>Download the installer</a><a class="btn ghost" href=#download>Other ways to get it</a></div>
+<div class=row><a class=btn href=/download/installer>Download the installer</a><a class="btn ghost" href=#download>Other ways to get it</a></div>
 <div class=note>Free and open source. Windows, macOS and Linux.</div></header>
 
 <section id=features><div class=wrap><h2>What you get</h2><p>Everything Vencord does, plus the things we wanted ourselves.</p>
@@ -697,8 +718,8 @@ footer{border-top:1px solid var(--line);padding:28px 0 46px;color:var(--dim);fon
 
 <section id=download><div class=wrap><h2>Get Shutcord</h2><p>Pick whichever you prefer. You can switch at any time.</p>
 <div class=dl>
-<div class=card><h2>Installer</h2><p>Patches your existing Discord. Choose Stable, PTB or Canary, press Install, done.</p><a class=btn href=https://github.com/Shutcord/ShutcordInstaller/releases/latest>Download installer</a></div>
-<div class=card><h2>Shusktop</h2><p>A standalone desktop app with Shutcord built in. Does not touch your Discord install.</p><a class="btn ghost" href=https://github.com/Shutcord/Shutcord/releases/download/shusktop/Shusktop-Setup.exe>Download for Windows</a><small><a href=https://github.com/Shutcord/Shutcord/releases/tag/shusktop>Linux, macOS and portable</a></small></div>
+<div class=card><h2>Installer</h2><p>Patches your existing Discord. Choose Stable, PTB or Canary, press Install, done.</p><a class=btn href=/download/installer>Download installer</a></div>
+<div class=card><h2>Shusktop</h2><p>A standalone desktop app with Shutcord built in. Does not touch your Discord install.</p><a class="btn ghost" href=/download/shusktop>Download Shusktop</a><small><a href=https://github.com/Shutcord/Shutcord/releases/tag/shusktop>Linux, macOS and portable</a></small></div>
 <div class=card><h2>Source</h2><p>Build it yourself. Everything is on GitHub under the GPL.</p><a class="btn ghost" href=https://github.com/Shutcord/Shutcord>View on GitHub</a></div>
 </div></div></section>
 
