@@ -109,7 +109,6 @@ button[class*="button_"]:active { transform: scale(.98); }
 }
 
 /* ---------- chat ---------- */
-<<<<<<< HEAD
 /* the message box follows the palette; inner layers go clear so only one colour shows */
 [class*="channelTextArea"]:not([class*="channelTextArea"] [class*="channelTextArea"]) {
     background: var(--sc-bg-3) !important;
@@ -118,13 +117,6 @@ button[class*="button_"]:active { transform: scale(.98); }
     background: transparent !important;
 }
 
-/* outermost box only, nested channelTextArea* elements drew stray lines inside the bar */
-[class*="channelTextArea"]:not([class*="channelTextArea"] [class*="channelTextArea"]) {
-    border-radius: var(--sc-radius) !important;
-}
-
-=======
->>>>>>> origin/main
 [class*="messageListItem"] [class*="mouseOver"],
 [class*="message_"]:hover {
     background-color: var(--background-mod-subtle) !important;
