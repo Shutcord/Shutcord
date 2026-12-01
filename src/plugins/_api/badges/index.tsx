@@ -116,7 +116,7 @@ async function hideBadgeForEveryone(url: string, name: string) {
 
 function BadgeContextMenu({ badge }: { badge: Omit<ProfileBadge, "id"> & BadgeUserArgs; }) {
     const isOwn = badge.userId === UserStore.getCurrentUser()?.id;
-    const id = (badge as ProfileBadge).id;
+    const id = (badge as unknown as ProfileBadge).id;
 
     return (
         <Menu.Menu
