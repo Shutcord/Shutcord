@@ -21,6 +21,7 @@ import { disableStyle, enableStyle, managedStyleRootNode } from "@api/Styles";
 import { Devs } from "@utils/constants";
 import { createAndAppendStyle } from "@utils/css";
 import definePlugin, { OptionType } from "@utils/types";
+import { createSheet } from "@utils/sheet";
 import { findStoreLazy } from "@webpack";
 import { PresenceStore } from "@webpack/common";
 
@@ -196,6 +197,7 @@ function onOver(e: MouseEvent) {
 }
 
 // ---- quests: only show the promo while one is running ----
+const avatarSheet = createSheet("sc-avatarshape");
 const QuestsStore = findStoreLazy("QuestsStore");
 let questTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -212,12 +214,18 @@ function applyQuests() {
     }
 }
 
+function applyAvatars() {
+    const shape = settings.store.avatarShape;
+    avatarSheet.set(shape === "default" ? "" : `img[class*="avatar"] { border-radius: ${shape} !important; }`);
+}
+
 function applyAll() {
     applyVars();
     applyText();
     applyTitle();
     applyFavicon();
     applyQuests();
+    applyAvatars();
 }
 
 const apply = () => applyAll();
@@ -324,6 +332,17 @@ const settings = definePluginSettings({
         default: true,
         onChange: apply
     },
+    avatarShape: {
+        type: OptionType.SELECT,
+        description: "Shape of avatars in chat and the member list",
+        options: [
+            { label: "Discord default", value: "default", default: true },
+            { label: "Squircle", value: "30%" },
+            { label: "Rounded square", value: "12%" },
+            { label: "Square", value: "0" }
+        ],
+        onChange: apply
+    },
     hideMembers: { type: OptionType.BOOLEAN, description: "Hide the member list", default: false, onChange: apply },
     hideServerList: { type: OptionType.BOOLEAN, description: "Hide the server list", default: false, onChange: apply },
     hideChannelList: { type: OptionType.BOOLEAN, description: "Hide the channel list", default: false, onChange: apply },
@@ -359,6 +378,7 @@ export default definePlugin({
         observer = undefined;
         titleObserver?.disconnect();
         titleObserver = undefined;
+        avatarSheet.clear();
         clearInterval(questTimer);
         document.documentElement.classList.remove("sc-quests-idle");
             cancelAnimationFrame(frame);
