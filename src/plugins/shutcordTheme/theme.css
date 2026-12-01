@@ -1,7 +1,7 @@
 /*
  * Shutcord base theme: flat, one-color grey, rounded, calm.
  * Only colors, borders, radii, shadows and motion are changed. No layout rules, so Discord updates can't break it.
- * --sc-radius and --sc-blur come from the plugin settings (index.ts). There is no colour setting on purpose.
+ * --sc-radius and --sc-blur come from the plugin settings (index.ts).
  */
 
 :root {
@@ -17,6 +17,7 @@
     --sc-text-dim: #a1a1aa;
     --sc-text-faint: #71717a;
     --sc-accent: #d4d4d8;
+    --sc-accent-text: #0d0d0f;
     --sc-radius: 12px;
     --sc-blur: 14px;
 }
@@ -179,3 +180,77 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible, [r
 @media (prefers-reduced-motion: reduce) {
     * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* ---------- accent: buttons, links, switches, selection ---------- */
+.theme-dark, .theme-darker, .theme-midnight {
+    --brand-500: var(--sc-accent);
+    --brand-460: color-mix(in srgb, var(--sc-accent) 88%, white);
+    --brand-360: color-mix(in srgb, var(--sc-accent) 80%, white);
+    --brand-experiment: var(--sc-accent);
+    --button-filled-brand-background: var(--sc-accent);
+    --button-filled-brand-background-hover: color-mix(in srgb, var(--sc-accent) 85%, white);
+    --button-filled-brand-text: #0d0d0f;
+    --text-brand: var(--sc-accent);
+    --text-link: var(--sc-accent);
+    --control-brand-foreground: var(--sc-accent);
+    --control-brand-foreground-new: var(--sc-accent);
+    --focus-primary: var(--sc-accent);
+}
+
+/* ---------- popups: how they appear ---------- */
+@keyframes sc-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes sc-slide { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sc-fade { from { opacity: 0; } to { opacity: 1; } }
+
+html[data-sc-motion="on"][data-sc-popup="pop"] :is([class*="layer_"] [class*="menu_"], [class*="popout_"], [role="dialog"][class*="root"], [class*="modal_"][role="dialog"]) { animation: sc-pop .16s cubic-bezier(.2, .8, .2, 1); }
+html[data-sc-motion="on"][data-sc-popup="slide"] :is([class*="layer_"] [class*="menu_"], [class*="popout_"], [role="dialog"][class*="root"], [class*="modal_"][role="dialog"]) { animation: sc-slide .2s cubic-bezier(.2, .8, .2, 1); }
+html[data-sc-motion="on"][data-sc-popup="fade"] :is([class*="layer_"] [class*="menu_"], [class*="popout_"], [role="dialog"][class*="root"], [class*="modal_"][role="dialog"]) { animation: sc-fade .14s ease; }
+
+html[data-sc-motion="off"] * { transition: none !important; animation: none !important; }
+
+/* ---------- settings window: cards layout ---------- */
+html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="sidebar"] {
+    padding-top: 12px;
+    border-right: 1px solid var(--sc-line);
+}
+
+html[data-sc-settings="cards"] [class*="sidebar"] [class*="item_"] {
+    border-radius: 999px !important;
+    margin: 1px 10px !important;
+    padding: 6px 12px !important;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+html[data-sc-settings="cards"] [class*="sidebar"] [class*="item_"]:hover {
+    background: var(--sc-bg-3) !important;
+}
+
+html[data-sc-settings="cards"] [class*="sidebar"] [class*="header_"] {
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-size: 11px;
+    opacity: .7;
+}
+
+html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="contentColumn"],
+html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="contentRegionScroller"] {
+    background: var(--sc-bg-2) !important;
+}
+
+html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="contentColumn"] > * > [class*="container_"],
+html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="formSection"],
+html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="card_"] {
+    background: var(--sc-bg-3);
+    border: 1px solid var(--sc-line);
+    border-radius: var(--sc-radius);
+}
+
+html[data-sc-settings="cards"] [class*="standardSidebarView"] h2,
+html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="title_"][class*="h1"] {
+    letter-spacing: -.01em;
+}
+
+/* switches use the accent */
+[class*="container_"][class*="checked"] svg, [role="switch"][aria-checked="true"] { --control-brand-foreground: var(--sc-accent); }
+[role="switch"][aria-checked="true"] [class*="slider"], [class*="switch_"][class*="checked"] { background-color: var(--sc-accent) !important; }

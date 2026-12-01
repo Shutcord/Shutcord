@@ -51,7 +51,7 @@ export interface Dev {
 export const Devs = /* #__PURE__*/ Object.freeze({
     Shutcord: {
         name: "Shutcord",
-        id: 670798169088589827n
+        id: 409897192208203787n
     },
     Ven: {
         name: "V",

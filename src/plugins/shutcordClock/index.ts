@@ -26,39 +26,109 @@ let timer: ReturnType<typeof setInterval> | undefined;
 
 function draw() {
     if (!pill) return;
-    const { hour24, seconds } = settings.store;
-    pill.textContent = new Date().toLocaleTimeString([], {
-        hour: "2-digit", minute: "2-digit", second: seconds ? "2-digit" : undefined, hour12: !hour24
-    });
+    const { hour24, seconds, showDate, showWeekday, timezone, label } = settings.store;
+    const now = new Date();
+    const tz = timezone.trim() || undefined;
+    let time: string;
+    try {
+        time = now.toLocaleTimeString([], {
+            hour: "2-digit", minute: "2-digit", second: seconds ? "2-digit" : undefined, hour12: !hour24, timeZone: tz
+        });
+    } catch {
+        time = now.toLocaleTimeString();
+    }
+    const parts: string[] = [];
+    if (label.trim()) parts.push(label.trim());
+    parts.push(time);
+    if (showWeekday || showDate) {
+        try {
+            parts.push(now.toLocaleDateString([], {
+                weekday: showWeekday ? "short" : undefined,
+                day: showDate ? "numeric" : undefined,
+                month: showDate ? "short" : undefined,
+                timeZone: tz
+            }));
+        } catch { /* bad timezone, the time line already fell back */ }
+    }
+    pill.replaceChildren(...parts.map((t, i) => {
+        const line = document.createElement("div");
+        line.textContent = t;
+        if (i < parts.length - 1 || parts.length === 1) line.style.fontWeight = "700";
+        else line.style.opacity = ".7";
+        return line;
+    }));
 }
 
-/** Position, size and the title bar takeover all live here so a setting change just calls it again */
+function color(v: string, fallback: string) {
+    return /^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v.trim()) ? (v.trim().startsWith("#") ? v.trim() : "#" + v.trim()) : fallback;
+}
+
+/** Position, size, shape and colours all live here so a setting change just calls it again */
 function layout() {
     if (!pill) return;
-    const { corner, size, coverTitle } = settings.store;
+    const { corner, size, coverTitle, shape, textColor, bgColor, bgOpacity, borderColor, borderWidth, font, shadow, offset } = settings.store;
     placePill(pill, corner as Corner);
+
+    // placePill uses a fixed 12px edge gap, move it by the offset setting instead
+    const gap = `${Math.round(offset)}px`;
+    for (const side of ["top", "bottom", "left", "right"] as const) {
+        if (pill.style[side] === "12px") pill.style[side] = gap;
+    }
 
     const px = Math.round(size);
     pill.style.fontSize = `${px}px`;
+    pill.style.fontFamily = font === "mono" ? "ui-monospace, SFMono-Regular, Consolas, monospace"
+        : font === "serif" ? "Georgia, 'Times New Roman', serif" : "system-ui, sans-serif";
+    pill.style.color = color(textColor, "#e4e4e7");
+    pill.style.textAlign = "center";
+    pill.style.lineHeight = "1.2";
+    pill.style.display = "flex";
+    pill.style.flexDirection = "column";
+    pill.style.justifyContent = "center";
+    pill.style.alignItems = "center";
+    pill.style.boxSizing = "border-box";
+    pill.style.width = pill.style.height = pill.style.minWidth = pill.style.minHeight = "";
     pill.style.padding = `${Math.round(px * 0.4)}px ${Math.round(px * 0.85)}px`;
 
+    const bg = color(bgColor, "#18181b");
+    const alpha = Math.round(Math.max(0, Math.min(100, bgOpacity)) * 2.55).toString(16).padStart(2, "0");
+    const full = bg.length === 4 ? "#" + [...bg.slice(1)].map(c => c + c).join("") : bg.slice(0, 7);
+    pill.style.background = `${full}${alpha}`;
+    pill.style.border = borderWidth > 0 ? `${borderWidth}px solid ${color(borderColor, "#ffffff1a")}` : "0";
+    pill.style.boxShadow = shadow ? "0 6px 20px rgba(0,0,0,.35)" : "none";
+    pill.style.zIndex = "9990";
+
+    switch (shape) {
+        case "square":
+            pill.style.borderRadius = "0";
+            break;
+        case "rounded":
+            pill.style.borderRadius = `${Math.round(px * 0.5)}px`;
+            break;
+        case "squircle":
+            pill.style.borderRadius = "32%";
+            pill.style.width = pill.style.height = `${Math.round(px * 6)}px`;
+            pill.style.padding = "0";
+            break;
+        case "circle":
+            pill.style.borderRadius = "50%";
+            pill.style.width = pill.style.height = `${Math.round(px * 6)}px`;
+            pill.style.padding = "0";
+            break;
+        default:
+            pill.style.borderRadius = "999px";
+    }
+
     // the top center spot is where Discord writes the page name (the "Friends" text), so the clock takes its place
-    if (corner === "top-center" && coverTitle) {
+    if (corner === "top-center" && coverTitle && shape !== "circle" && shape !== "squircle") {
         pill.style.top = "0";
-        pill.style.borderRadius = "0 0 12px 12px";
+        pill.style.borderRadius = shape === "square" ? "0" : "0 0 12px 12px";
         pill.style.minWidth = "260px";
-        pill.style.textAlign = "center";
         pill.style.background = "var(--sc-bg-0, #0d0d0f)";
         pill.style.border = "0";
         pill.style.zIndex = "99999";
-    } else {
-        pill.style.borderRadius = "999px";
-        pill.style.minWidth = "";
-        pill.style.textAlign = "";
-        pill.style.background = "rgba(24, 24, 27, .85)";
-        pill.style.border = "1px solid rgba(255, 255, 255, .1)";
-        pill.style.zIndex = "9990";
     }
+    draw();
 }
 
 const settings = definePluginSettings({
@@ -75,6 +145,18 @@ const settings = definePluginSettings({
         ],
         onChange: layout
     },
+    shape: {
+        type: OptionType.SELECT,
+        description: "Shape of the clock",
+        options: [
+            { label: "Pill", value: "pill", default: true },
+            { label: "Rounded", value: "rounded" },
+            { label: "Squared", value: "square" },
+            { label: "Squircle", value: "squircle" },
+            { label: "Circle", value: "circle" }
+        ],
+        onChange: layout
+    },
     size: {
         type: OptionType.SLIDER,
         description: "Size of the clock",
@@ -83,9 +165,51 @@ const settings = definePluginSettings({
         stickToMarkers: false,
         onChange: layout
     },
+    offset: {
+        type: OptionType.SLIDER,
+        description: "Distance from the window edge",
+        markers: [0, 6, 12, 24, 36, 48],
+        default: 12,
+        stickToMarkers: false,
+        onChange: layout
+    },
+    textColor: { type: OptionType.STRING, description: "Text colour (hex)", default: "#e4e4e7", onChange: layout },
+    bgColor: { type: OptionType.STRING, description: "Background colour (hex)", default: "#18181b", onChange: layout },
+    bgOpacity: {
+        type: OptionType.SLIDER,
+        description: "Background opacity in percent",
+        markers: [0, 25, 50, 75, 85, 100],
+        default: 85,
+        stickToMarkers: false,
+        onChange: layout
+    },
+    borderColor: { type: OptionType.STRING, description: "Border colour (hex, 8 digits for transparency)", default: "#ffffff1a", onChange: layout },
+    borderWidth: {
+        type: OptionType.SLIDER,
+        description: "Border thickness",
+        markers: [0, 1, 2, 3, 4],
+        default: 1,
+        stickToMarkers: true,
+        onChange: layout
+    },
+    shadow: { type: OptionType.BOOLEAN, description: "Soft shadow under the clock", default: false, onChange: layout },
+    font: {
+        type: OptionType.SELECT,
+        description: "Font",
+        options: [
+            { label: "Sans", value: "sans", default: true },
+            { label: "Mono", value: "mono" },
+            { label: "Serif", value: "serif" }
+        ],
+        onChange: layout
+    },
+    label: { type: OptionType.STRING, description: "Small text above the time, for example a city name. Leave empty for none", default: "", onChange: layout },
+    timezone: { type: OptionType.STRING, description: "Time zone, for example Europe/Rome or America/New_York. Leave empty for your own", default: "", onChange: layout },
+    showDate: { type: OptionType.BOOLEAN, description: "Show the date under the time", default: false, onChange: layout },
+    showWeekday: { type: OptionType.BOOLEAN, description: "Show the weekday under the time", default: false, onChange: layout },
     coverTitle: {
         type: OptionType.BOOLEAN,
-        description: "At top center, replace the page name in the title bar (the Friends text) instead of floating over it",
+        description: "At top center, replace the page name in the title bar (the Friends text) instead of floating over it. Pill, rounded and squared shapes only",
         default: true,
         onChange: layout
     },
@@ -95,7 +219,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "ShutcordClock",
-    description: "A small clock floating in a corner of the window",
+    description: "A clock floating in a corner of the window. Choose the shape (pill, squared, squircle, circle), colours, font, date and time zone",
     tags: ["Utility", "Appearance"],
     authors: [Devs.Shutcord],
     settings,
@@ -103,7 +227,6 @@ export default definePlugin({
     start() {
         pill = createPill("sc-clock", settings.store.corner as Corner);
         layout();
-        draw();
         timer = setInterval(draw, 1000);
     },
 
