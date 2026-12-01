@@ -23,7 +23,7 @@ import definePlugin, { OptionType } from "@utils/types";
 const PALETTES = ["graphite", "oled", "slate", "mocha", "forest", "plum"];
 
 function theme(): Record<string, any> {
-    return (Settings.plugins as any).ShutcordTheme;
+    return (Settings.plugins as any).ShutcordRebrand;
 }
 
 function flip(key: string) {
@@ -53,6 +53,11 @@ function onKey(e: KeyboardEvent) {
             t.preset = PALETTES[(i + 1) % PALETTES.length];
             break;
         }
+        case "KeyF": {
+            const order = ["full", "subtle", "off"];
+            t.effects = order[(order.indexOf(t.effects) + 1) % order.length];
+            break;
+        }
         case "KeyZ": {
             const on = !(t.hideMembers && t.hideServerList && t.hideChannelList);
             t.hideMembers = t.hideServerList = t.hideChannelList = on;
@@ -66,7 +71,7 @@ function onKey(e: KeyboardEvent) {
 
 export default definePlugin({
     name: "ShutcordShortcuts",
-    description: "Keyboard shortcuts for the Shutcord look. Ctrl+Alt+M members, Ctrl+Alt+S server list, Ctrl+Alt+L channel list, Ctrl+Alt+Z zen mode (hides all of them), Ctrl+Alt+P next palette. Needs ShutcordTheme",
+    description: "Keyboard shortcuts for the Shutcord look. Ctrl+Alt+M members, Ctrl+Alt+S server list, Ctrl+Alt+L channel list, Ctrl+Alt+Z zen mode (hides all of them), Ctrl+Alt+P next palette, Ctrl+Alt+F cycle effects. Needs ShutcordRebrand",
     tags: ["Shortcuts", "Appearance"],
     authors: [Devs.Shutcord],
     settings,
