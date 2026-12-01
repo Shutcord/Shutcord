@@ -171,7 +171,8 @@ function applyVars() {
     homeSheet.set(s.homeIcon
         ? `[data-list-item-id="guildsnav___home"] svg { opacity: 0 !important; }
 [data-list-item-id="guildsnav___home"] [class*="childWrapper"] {
-    background: center / 62% no-repeat url(${MARK}), var(--background-base-low, #161618) !important;
+    background: center / 62% no-repeat url(${MARK}) !important;
+    background-color: transparent !important;
 }`
         : "");
 }
@@ -202,16 +203,16 @@ const settings = definePluginSettings({
     },
     accent: {
         type: OptionType.STRING,
-        description: "Accent colour as hex, for example #8ea2ff or #34d399. Drives the glow, highlights and focus ring",
+        description: "Accent colour as hex, for example #8ea2ff or #34d399. Used for the focus ring, text selection and scrollbar hover",
         default: "#8ea2ff",
         onChange: apply
     },
     effects: {
         type: OptionType.SELECT,
-        description: "Futuristic effects: glowing hovers, lifting icons, sliding rows and animated menus",
+        description: "Motion effects: lifting icons, pressed buttons, fading messages and rising reactions",
         options: [
             { label: "Full", value: "full", default: true },
-            { label: "Subtle (no glow)", value: "subtle" },
+            { label: "Subtle (fewer animations)", value: "subtle" },
             { label: "Off", value: "off" }
         ],
         onChange: apply
@@ -220,7 +221,7 @@ const settings = definePluginSettings({
         type: OptionType.SLIDER,
         description: "Corner roundness of popups, menus and cards",
         markers: [0, 4, 8, 12, 16, 20, 24],
-        default: 14,
+        default: 8,
         stickToMarkers: false,
         onChange: apply
     },
@@ -308,7 +309,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "ShutcordRebrand",
-    description: "The full Shutcord rebrand in one plugin: a futuristic, animated interface with glowing hovers and rounded glass menus, palettes and accent, a card-style settings window, hide switches, and Shutcord naming and icons in place of Discord's. Turn it off to get plain Discord back",
+    description: "The full Shutcord rebrand in one plugin: a modern animated interface with soft rounded menus, palettes and accent, a card-style settings window, hide switches, and Shutcord naming and icons in place of Discord's. Turn it off to get plain Discord back",
     tags: ["Appearance", "Customisation"],
     authors: [Devs.Shutcord],
     enabledByDefault: true,
