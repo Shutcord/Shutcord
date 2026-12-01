@@ -1238,3 +1238,14 @@ export const LogsIcon = (props?: any) => {
         </Icon>
     );
 };
+
+export function BadgeIcon(props: IconProps) {
+    return (
+        <Icon
+            {...props}
+            viewBox="0 0 24 24"
+        >
+            <path fill={props.fill || "currentColor"} fillRule="evenodd" d="M12 2l2.9 2.1 3.6-.1 1.1 3.4 2.9 2.2-1.1 3.4 1.1 3.4-2.9 2.2-1.1 3.4-3.6-.1L12 22l-2.9-2.1-3.6.1-1.1-3.4-2.9-2.2 1.1-3.4-1.1-3.4 2.9-2.2 1.1-3.4 3.6.1L12 2Zm-1.5 12.6 5.2-5.2-1.1-1.1-4.1 4.1-1.4-1.4L8 12.1l2.5 2.5Z" clipRule="evenodd" />
+        </Icon>
+    );
+}

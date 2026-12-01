@@ -17,7 +17,8 @@
 */
 
 import { definePluginSettings } from "@api/Settings";
-import { BackupRestoreIcon, CloudIcon, MainSettingsIcon, PaintbrushIcon, PatchHelperIcon, PlaceholderIcon, PluginsIcon, UpdaterIcon, VesktopSettingsIcon } from "@components/Icons";
+import { shouldShowContributorBadge } from "@utils/misc";
+import { BackupRestoreIcon, BadgeIcon, CloudIcon, MainSettingsIcon, PaintbrushIcon, PatchHelperIcon, PlaceholderIcon, PluginsIcon, UpdaterIcon, VesktopSettingsIcon } from "@components/Icons";
 import { BackupAndRestoreTab, CloudTab, CustomBadgesTab, EnabledPluginsTab, PatchHelperTab, PluginsTab, ShutcordTab, ThemesTab, UpdaterTab } from "@components/settings/tabs";
 import { Devs } from "@utils/constants";
 import { isTruthy } from "@utils/guards";
@@ -194,11 +195,11 @@ export default definePlugin({
                 Component: ThemesTab,
                 Icon: PaintbrushIcon
             }),
-            getTierSlots(UserStore.getCurrentUser()?.id) > 0 && buildEntry({
+            (getTierSlots(UserStore.getCurrentUser()?.id) > 0 || shouldShowContributorBadge(UserStore.getCurrentUser()?.id ?? "")) && buildEntry({
                 key: "shutcord_custom_badges",
-                title: "Custom Badges",
+                title: "Badges",
                 Component: CustomBadgesTab,
-                Icon: PlaceholderIcon
+                Icon: BadgeIcon
             }),
             !IS_UPDATER_DISABLED && UpdaterTab && buildEntry({
                 key: "shutcord_updater",
