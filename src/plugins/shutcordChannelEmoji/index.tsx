@@ -25,27 +25,31 @@ import { createSheet } from "@utils/sheet";
 import definePlugin from "@utils/types";
 import { ChannelStore, Constants, EmojiStore, Menu, Modal, openModal, PermissionsBits, PermissionStore, React, RestAPI, TextInput, useMemo, useState } from "@webpack/common";
 
-// The emoji lives at the very start of the channel's topic as Discord's own emoji markup: <:name:id>.
-// A zero-width space right after it means "show it after the channel name". Without it, it replaces the #.
-// Everyone else just sees the emoji at the start of the topic.
-const MARKER = /^\s*<(a?):(\w+):(\d{15,25})>(​)?\s*/;
-const AFTER = "​";
+// The emoji and the label live at the very start of the channel's topic: <:name:id> «label».
+// The emoji is Discord's own markup. Shutcord shows the emoji instead of the # and the label instead of the channel name.
+// Everyone else just sees that text at the start of the topic.
+const MARKER = /^\s*(?:<(a?):(\w+):(\d{15,25})>)?\s*(?:«([^»\n]{1,100})»)?\s*/;
 
 const sheet = createSheet("sc-channel-emoji");
 let observer: MutationObserver | undefined;
 let frame = 0;
 
-interface Parsed { animated: boolean; name: string; id: string; after: boolean; rest: string; }
+interface Parsed { emoji: { animated: boolean; name: string; id: string; } | null; label: string; rest: string; }
 
 function parse(topic?: string | null): Parsed | null {
     const m = topic?.match(MARKER);
-    return m ? { animated: !!m[1], name: m[2], id: m[3], after: !!m[4], rest: (topic ?? "").slice(m[0].length) } : null;
+    if (!m || !m[0].trim()) return null;
+    return {
+        emoji: m[3] ? { animated: !!m[1], name: m[2], id: m[3] } : null,
+        label: m[4] ?? "",
+        rest: (topic ?? "").slice(m[0].length)
+    };
 }
 
 const cdn = (id: string, animated: boolean) => `https://cdn.discordapp.com/emojis/${id}.${animated ? "gif" : "webp"}?size=48&quality=lossless`;
 
 function clean(row: Element) {
-    row.querySelectorAll("img.sc-chemoji").forEach(i => i.remove());
+    row.querySelectorAll("img.sc-chemoji, span.sc-chlabel").forEach(i => i.remove());
     row.querySelectorAll("[data-sc-ch]").forEach(i => i.removeAttribute("data-sc-ch"));
 }
 
@@ -54,36 +58,38 @@ function render() {
     document.querySelectorAll<HTMLElement>('[data-list-item-id^="channels___"]').forEach(row => {
         const channelId = row.dataset.listItemId!.split("___")[1];
         const e = parse(ChannelStore.getChannel(channelId)?.topic);
-        const existing = row.querySelector<HTMLImageElement>("img.sc-chemoji");
+        const key = e ? `${e.emoji?.id ?? ""}|${e.label}` : "";
 
         if (!e) {
-            if (existing) clean(row);
+            if (row.dataset.scKey) { clean(row); delete row.dataset.scKey; }
             return;
         }
+        if (row.dataset.scKey === key && row.querySelector("img.sc-chemoji, span.sc-chlabel")) return;
+        clean(row);
+        row.dataset.scKey = key;
 
-        const src = cdn(e.id, e.animated);
-        const mode = e.after ? "after" : "icon";
-        if (existing && existing.src === src && existing.dataset.mode === mode) return;
-        if (existing) clean(row);
-
-        const img = document.createElement("img");
-        img.className = "sc-chemoji";
-        img.src = src;
-        img.alt = e.name;
-        img.draggable = false;
-        img.dataset.mode = mode;
-
-        if (e.after) {
-            const name = row.querySelector('[class*="name_"]');
-            if (!name) return;
-            img.style.marginLeft = "6px";
-            name.after(img);
-        } else {
+        if (e.emoji) {
             const icon = row.querySelector<SVGElement>("svg");
-            if (!icon) return;
-            icon.setAttribute("data-sc-ch", "");
-            img.style.marginRight = "6px";
-            icon.after(img);
+            if (icon) {
+                const img = document.createElement("img");
+                img.className = "sc-chemoji";
+                img.src = cdn(e.emoji.id, e.emoji.animated);
+                img.alt = e.emoji.name;
+                img.draggable = false;
+                icon.setAttribute("data-sc-ch", "");
+                icon.after(img);
+            }
+        }
+
+        if (e.label) {
+            const name = row.querySelector<HTMLElement>('[class*="name_"]');
+            if (name) {
+                const span = document.createElement("span");
+                span.className = "sc-chlabel " + name.className;
+                span.textContent = e.label;
+                name.setAttribute("data-sc-ch", "");
+                name.after(span);
+            }
         }
     });
 }
@@ -108,10 +114,11 @@ function EmojiPicker({ channelId, close }: { channelId: string; close: () => voi
     const channel = ChannelStore.getChannel(channelId);
     const current = parse(channel?.topic);
     const rest = current ? current.rest : channel?.topic ?? "";
+    const channelName: string = channel?.name ?? "";
 
     const [query, setQuery] = useState("");
-    const [picked, setPicked] = useState<string | null>(current?.id ?? null);
-    const [after, setAfter] = useState(current?.after ?? false);
+    const [picked, setPicked] = useState<string | null>(current?.emoji?.id ?? null);
+    const [label, setLabel] = useState(current?.label ?? "");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -126,7 +133,10 @@ function EmojiPicker({ channelId, close }: { channelId: string; close: () => voi
         setBusy(true);
         setError("");
         try {
-            const marker = !remove && chosen ? `<${chosen.animated ? "a" : ""}:${chosen.name}:${chosen.id}>${after ? AFTER : ""}` : "";
+            const parts: string[] = [];
+            if (!remove && chosen) parts.push(`<${chosen.animated ? "a" : ""}:${chosen.name}:${chosen.id}>`);
+            if (!remove && label.trim()) parts.push(`«${label.trim().replace(/[«»\n]/g, "")}»`);
+            const marker = parts.join(" ");
             await save(channelId, marker ? (rest ? `${marker} ${rest}` : marker) : rest);
             close();
         } catch {
@@ -138,7 +148,7 @@ function EmojiPicker({ channelId, close }: { channelId: string; close: () => voi
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 14, padding: "8px 0 16px" }}>
             <Paragraph>
-                Pick a server emoji for #{channel?.name}. Shutcord users will see it in the channel list. Everyone else only sees it at the start of the topic.
+                Give #{channelName} an emoji and a label. Every Shutcord user sees them in the channel list. Everyone else only sees them at the start of the topic.
             </Paragraph>
 
             <TextInput placeholder="Search your server emojis" value={query} onChange={setQuery} />
@@ -158,19 +168,19 @@ function EmojiPicker({ channelId, close }: { channelId: string; close: () => voi
             </div>
 
             <div>
-                <Heading tag="h4">Where to put it</Heading>
-                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                    <Button size="small" variant={after ? "secondary" : "primary"} onClick={() => setAfter(false)}>Instead of the #</Button>
-                    <Button size="small" variant={after ? "primary" : "secondary"} onClick={() => setAfter(true)}>After the name</Button>
-                </div>
+                <Heading tag="h4">Label</Heading>
+                <Paragraph style={{ margin: "4px 0 8px" }}>
+                    Shown in the channel list instead of the name, for Shutcord users. The real channel name stays #{channelName}. Leave empty to keep the name.
+                </Paragraph>
+                <TextInput placeholder={channelName} maxLength={100} value={label} onChange={setLabel} />
             </div>
 
             {error && <Paragraph style={{ color: "var(--text-danger)" }}>{error}</Paragraph>}
 
             <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-                {current && <Button variant="dangerSecondary" disabled={busy} onClick={() => apply(true)}>Remove emoji</Button>}
+                {current && <Button variant="dangerSecondary" disabled={busy} onClick={() => apply(true)}>Remove</Button>}
                 <Button variant="secondary" onClick={close}>Cancel</Button>
-                <Button disabled={busy || !chosen} onClick={() => apply(false)}>Save</Button>
+                <Button disabled={busy || (!chosen && !label.trim())} onClick={() => apply(false)}>Save</Button>
             </div>
         </div>
     );
@@ -179,7 +189,7 @@ function EmojiPicker({ channelId, close }: { channelId: string; close: () => voi
 function openPicker(channelId: string) {
     const key = openModal(props => (
         <ErrorBoundary>
-            <Modal {...props} size="md" title="Channel emoji">
+            <Modal {...props} size="md" title="Channel emoji and label">
                 <EmojiPicker channelId={channelId} close={() => props.onClose?.()} />
             </Modal>
         </ErrorBoundary>
@@ -189,7 +199,8 @@ function openPicker(channelId: string) {
 
 export default definePlugin({
     name: "ShutcordChannelEmoji",
-    description: "Put a server emoji on a channel. Right-click a channel, choose Channel emoji, pick the emoji and where it goes. Shutcord shows it in the channel list. Needs Manage Channels",
+    description: "Give a channel a server emoji and a text label. Right-click a channel and choose Channel emoji. Every Shutcord user sees the emoji instead of the # and the label instead of the name. Needs Manage Channels",
+    required: true,
     tags: ["Appearance", "Servers"],
     authors: [Devs.Shutcord],
 
@@ -216,8 +227,8 @@ export default definePlugin({
 
     start() {
         sheet.set(`
-svg[data-sc-ch] { display: none !important; }
-img.sc-chemoji { width: 18px; height: 18px; flex: none; object-fit: contain; vertical-align: middle; }
+[data-sc-ch] { display: none !important; }
+img.sc-chemoji { width: 18px; height: 18px; margin-right: 6px; flex: none; object-fit: contain; vertical-align: middle; }
 .sc-chemoji-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; max-height: 240px; overflow-y: auto; padding: 4px; }
 .sc-chemoji-cell { display: flex; align-items: center; justify-content: center; height: 40px; border: 1px solid transparent; border-radius: 8px; background: var(--background-mod-subtle); cursor: pointer; padding: 0; }
 .sc-chemoji-cell:hover { background: var(--background-mod-normal); }
