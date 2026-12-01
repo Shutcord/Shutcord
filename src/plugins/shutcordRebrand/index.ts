@@ -132,12 +132,12 @@ function restoreText() {
 }
 
 function applyText() {
-    if (settings.store.replaceText || settings.store.dotArrows) {
-        if (settings.store.replaceText) scan(document.body);
+    if (settings.store.replaceText) {
+        scan(document.body);
         observer ??= new MutationObserver(muts => {
             for (const m of muts) {
                 if (m.type === "characterData") queue(m.target);
-                else m.addedNodes.forEach(n => { queue(n); if (n.nodeType === Node.ELEMENT_NODE) dotify(n as Element); });
+                else m.addedNodes.forEach(queue);
             }
         });
         observer.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -196,31 +196,6 @@ function onOver(e: MouseEvent) {
     t.style.setProperty("--sc-ring", STATUS_COLORS[status] ?? STATUS_COLORS.offline);
 }
 
-// ---- tiny arrows to dots ----
-const DOT_CONTEXT = '[class*="panels_"], [role="menu"], [class*="sidebar_"] [class*="header_"], [class*="sidebar_"] [class*="container_"], [class*="sidebar_"] [class*="name_"]';
-
-function dotify(root: ParentNode) {
-    if (!settings.store.dotArrows) return;
-    root.querySelectorAll?.("svg:not([data-sc-dotted])").forEach(svg => {
-        if (!svg.closest(DOT_CONTEXT)) return;
-        const r = svg.getBoundingClientRect();
-        if (!r.width || r.width > 16 || r.height > 16) return;
-        if (svg.nextElementSibling?.classList.contains("sc-dot")) return;
-        (svg as unknown as HTMLElement).dataset.scDotted = "";
-        const dot = document.createElement("span");
-        dot.className = "sc-dot";
-        svg.after(dot);
-    });
-}
-
-function undot() {
-    document.querySelectorAll("svg[data-sc-dotted]").forEach(svg => {
-        delete (svg as unknown as HTMLElement).dataset.scDotted;
-        const n = svg.nextElementSibling;
-        if (n?.classList.contains("sc-dot")) n.remove();
-    });
-}
-
 // ---- quests: only show the promo while one is running ----
 const QuestsStore = findStoreLazy("QuestsStore");
 let questTimer: ReturnType<typeof setInterval> | undefined;
@@ -238,17 +213,12 @@ function applyQuests() {
     }
 }
 
-function applyDots() {
-    if (settings.store.dotArrows) dotify(document.body); else undot();
-}
-
 function applyAll() {
     applyVars();
     applyText();
     applyTitle();
     applyFavicon();
     applyQuests();
-    applyDots();
 }
 
 const apply = () => applyAll();
@@ -355,12 +325,6 @@ const settings = definePluginSettings({
         default: true,
         onChange: apply
     },
-    dotArrows: {
-        type: OptionType.BOOLEAN,
-        description: "Turn the small dropdown arrows in menus and the user card into dots",
-        default: true,
-        onChange: apply
-    },
     hideMembers: { type: OptionType.BOOLEAN, description: "Hide the member list", default: false, onChange: apply },
     hideServerList: { type: OptionType.BOOLEAN, description: "Hide the server list", default: false, onChange: apply },
     hideChannelList: { type: OptionType.BOOLEAN, description: "Hide the channel list", default: false, onChange: apply },
@@ -398,8 +362,7 @@ export default definePlugin({
         titleObserver = undefined;
         clearInterval(questTimer);
         document.documentElement.classList.remove("sc-quests-idle");
-        undot();
-        cancelAnimationFrame(frame);
+            cancelAnimationFrame(frame);
         frame = 0;
         pending.clear();
         restoreText();

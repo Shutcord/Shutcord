@@ -186,10 +186,6 @@ html[data-sc-motion="off"] * { transition: none !important; animation: none !imp
 :is([class*="avatar_"], [class*="avatarWrapper"]):has(rect[mask*="status-offline"]):hover { box-shadow: 0 0 0 2px #80848e; }
 :is([class*="avatar_"], [class*="avatarWrapper"]):has(rect[mask*="status-streaming"]):hover { box-shadow: 0 0 0 2px #593695; }
 
-/* ---------- tiny arrows become dots (the plugin swaps them) ---------- */
-svg[data-sc-dotted] { display: none !important; }
-.sc-dot { display: inline-block; flex: none; width: 4px; height: 4px; margin: 0 5px; border-radius: 50%; background: currentColor; opacity: .65; vertical-align: middle; }
-
 /* scrollbar end arrows */
 *::-webkit-scrollbar-button { display: none !important; width: 0 !important; height: 0 !important; }
 
