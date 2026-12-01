@@ -113,22 +113,6 @@ button[class*="button_"]:active { transform: scale(.98); }
     border-radius: var(--sc-radius) !important;
 }
 
-/* ---------- settings window ---------- */
-[class*="standardSidebarView"] [class*="sidebar"] {
-    background: var(--sc-bg-1) !important;
-}
-
-[class*="standardSidebarView"] [class*="contentRegion"],
-[class*="standardSidebarView"] [class*="content_"] {
-    background: var(--sc-bg-2) !important;
-}
-
-[class*="standardSidebarView"] [class*="sidebar"] [class*="item_"][aria-selected="true"],
-[class*="standardSidebarView"] [class*="sidebar"] [class*="selected"] {
-    background: var(--sc-bg-4) !important;
-    border-radius: calc(var(--sc-radius) - 4px) !important;
-}
-
 /* ---------- chat ---------- */
 /* outermost box only, nested channelTextArea* elements drew stray lines inside the bar */
 [class*="channelTextArea"]:not([class*="channelTextArea"] [class*="channelTextArea"]) {
@@ -155,7 +139,6 @@ button[class*="button_"]:active { transform: scale(.98); }
 
 /* ---------- selection ---------- */
 ::selection { background: color-mix(in srgb, var(--sc-accent) 45%, transparent); }
-
 
 /* ---------- polish ---------- */
 /* text fields keep Discord's own focus ring, an extra outline there showed up as stray lines */
@@ -184,8 +167,6 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible, [r
     * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
 
-
-
 /* ---------- popups: how they appear ---------- */
 @keyframes sc-pop { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes sc-slide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
@@ -197,38 +178,6 @@ html[data-sc-motion="on"][data-sc-popup="fade"] :is([role="menu"], [role="dialog
 
 html[data-sc-motion="off"] * { transition: none !important; animation: none !important; }
 
-/* ---------- settings window ---------- */
-html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="sidebar"] {
-    border-right: 1px solid var(--sc-line);
-}
-
-/* tighter rows, soft corners */
-html[data-sc-settings="cards"] [class*="sidebar"] [class*="item_"] {
-    border-radius: calc(var(--sc-radius) - 2px) !important;
-    margin: 0 8px !important;
-    padding: 4px 10px !important;
-}
-
-html[data-sc-settings="cards"] [class*="sidebar"] [class*="item_"]:hover { background: var(--sc-bg-3) !important; }
-
-html[data-sc-settings="cards"] [class*="sidebar"] [class*="header_"] {
-    text-transform: uppercase;
-    letter-spacing: .06em;
-    font-size: 11px;
-    opacity: .7;
-}
-
-html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="contentColumn"],
-html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="contentRegionScroller"] {
-    background: var(--sc-bg-2) !important;
-}
-
-html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="card_"] {
-    background: var(--sc-bg-3);
-    border: 1px solid var(--sc-line);
-    border-radius: var(--sc-radius);
-}
-
 /* ---------- avatars: hover ring in the status colour ---------- */
 :is([class*="avatar_"], [class*="avatarWrapper"]) { transition: box-shadow .15s ease; border-radius: 50%; }
 :is([class*="avatar_"], [class*="avatarWrapper"]):has(rect[mask*="status-online"]):hover { box-shadow: 0 0 0 2px #23a55a; }
@@ -237,21 +186,23 @@ html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="card_"] {
 :is([class*="avatar_"], [class*="avatarWrapper"]):has(rect[mask*="status-offline"]):hover { box-shadow: 0 0 0 2px #80848e; }
 :is([class*="avatar_"], [class*="avatarWrapper"]):has(rect[mask*="status-streaming"]):hover { box-shadow: 0 0 0 2px #593695; }
 
-/* ---------- submenu arrows become dots ---------- */
-[role="menu"] [role="menuitem"] [class*="caret"] svg, [role="menu"] [role="menuitem"] svg[class*="caret"] { display: none; }
-[role="menu"] [role="menuitem"] [class*="caret"]::after { content: ""; display: block; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .6; }
+/* ---------- tiny arrows become dots (the plugin swaps them) ---------- */
+svg[data-sc-dotted] { display: none !important; }
+.sc-dot { display: inline-block; flex: none; width: 4px; height: 4px; margin: 0 5px; border-radius: 50%; background: currentColor; opacity: .65; vertical-align: middle; }
+
+/* scrollbar end arrows */
+*::-webkit-scrollbar-button { display: none !important; width: 0 !important; height: 0 !important; }
+
+/* ---------- quests: hidden unless one is running (the plugin sets the class) ---------- */
+html.sc-quests-idle [class*="sidebar_"] [class*="quest" i] { display: none !important; }
+
+/* ---------- hovering a name or picture in chat shows the status colour (set by the plugin) ---------- */
+li[class*="messageListItem"] [class*="avatar_"] { transition: box-shadow .15s ease; border-radius: 50%; }
+li[class*="messageListItem"] [class*="avatar_"]:hover { box-shadow: 0 0 0 2px var(--sc-ring, transparent); }
+li[class*="messageListItem"] [class*="username"]:hover { text-decoration: underline; text-decoration-color: var(--sc-ring, currentColor); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
 /* ---------- motion (no glow) ---------- */
 html:is([data-sc-fx="full"], [data-sc-fx="subtle"]) { --sc-ease: cubic-bezier(.2, .8, .2, 1); }
-
-/* server icons lift a little, the home button stays as Discord has it */
-html:is([data-sc-fx="full"], [data-sc-fx="subtle"]) [data-list-item-id^="guildsnav___"]:not([data-list-item-id="guildsnav___home"]) [class*="childWrapper"] {
-    transition: transform .2s var(--sc-ease), border-radius .2s var(--sc-ease), background-color .15s ease;
-}
-html:is([data-sc-fx="full"], [data-sc-fx="subtle"]) [data-list-item-id^="guildsnav___"]:not([data-list-item-id="guildsnav___home"]):hover [class*="childWrapper"] {
-    transform: translateY(-2px);
-    border-radius: 30% !important;
-}
 
 /* buttons press in */
 html:is([data-sc-fx="full"], [data-sc-fx="subtle"]) button[class*="button_"]:not([disabled]):active { transform: scale(.97); }
@@ -261,9 +212,6 @@ html[data-sc-fx="full"] li[class*="messageListItem"] { animation: sc-fade .18s e
 
 /* reactions rise */
 html:is([data-sc-fx="full"], [data-sc-fx="subtle"]) [class*="reaction_"]:hover { transform: translateY(-2px); }
-
-/* settings sidebar rows */
-html:is([data-sc-fx="full"], [data-sc-fx="subtle"])[data-sc-settings="cards"] [class*="sidebar"] [class*="item_"] { transition: background-color .15s ease; }
 
 /* scrollbar thumb takes the accent on hover */
 html:is([data-sc-fx="full"], [data-sc-fx="subtle"]) ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--sc-accent) 45%, var(--sc-bg-5)); }

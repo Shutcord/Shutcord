@@ -20,14 +20,14 @@ import { definePluginSettings } from "@api/Settings";
 import { disableStyle, enableStyle, managedStyleRootNode } from "@api/Styles";
 import { Devs } from "@utils/constants";
 import { createAndAppendStyle } from "@utils/css";
-import { createSheet } from "@utils/sheet";
 import definePlugin, { OptionType } from "@utils/types";
+import { findStoreLazy } from "@webpack";
+import { PresenceStore } from "@webpack/common";
 
 import style from "./theme.css?managed";
 
 const MARK = "https://raw.githubusercontent.com/Shutcord/Shutcord/main/assets/icon-mark-128.png";
 
-const homeSheet = createSheet("sc-rebrand-home");
 let vars: HTMLStyleElement | undefined;
 
 // bg0 (deepest) to bg5 (highest), then the three text tones
@@ -76,6 +76,7 @@ function swap(text: string) {
 }
 
 function rewrite(node: Text) {
+    if (!settings.store.replaceText) return;
     const value = node.nodeValue;
     if (!value || !/Discord|DISCORD/.test(value)) return;
     const parent = node.parentElement;
@@ -131,12 +132,12 @@ function restoreText() {
 }
 
 function applyText() {
-    if (settings.store.replaceText) {
-        scan(document.body);
+    if (settings.store.replaceText || settings.store.dotArrows) {
+        if (settings.store.replaceText) scan(document.body);
         observer ??= new MutationObserver(muts => {
             for (const m of muts) {
                 if (m.type === "characterData") queue(m.target);
-                else m.addedNodes.forEach(queue);
+                else m.addedNodes.forEach(n => { queue(n); if (n.nodeType === Node.ELEMENT_NODE) dotify(n as Element); });
             }
         });
         observer.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -164,17 +165,81 @@ function applyVars() {
 
     const root = document.documentElement;
     root.dataset.scPopup = s.popup;
-    root.dataset.scSettings = s.settingsLayout;
     root.dataset.scMotion = s.animations ? "on" : "off";
     root.dataset.scFx = s.effects;
+}
 
-    homeSheet.set(s.homeIcon
-        ? `[data-list-item-id="guildsnav___home"] svg { opacity: 0 !important; }
-[data-list-item-id="guildsnav___home"] [class*="childWrapper"] {
-    background: center / 62% no-repeat url(${MARK}) !important;
-    background-color: transparent !important;
-}`
-        : "");
+const STATUS_COLORS: Record<string, string> = {
+    online: "#23a55a", idle: "#f0b232", dnd: "#f23f43", streaming: "#593695", offline: "#80848e", invisible: "#80848e"
+};
+
+function userIdOf(el: Element): string | undefined {
+    const img = el.matches("img") ? el : el.querySelector("img");
+    const m = img?.getAttribute("src")?.match(/\/avatars\/(\d{17,20})\//);
+    if (m) return m[1];
+
+    const key = Object.keys(el).find(k => k.startsWith("__reactFiber$"));
+    let f = key ? (el as any)[key] : undefined;
+    for (let i = 0; f && i < 25; i++, f = f.return) {
+        const p = f.memoizedProps;
+        const id = p?.message?.author?.id ?? p?.user?.id ?? p?.author?.id;
+        if (typeof id === "string") return id;
+    }
+}
+
+function onOver(e: MouseEvent) {
+    const t = (e.target as Element | null)?.closest?.('li[class*="messageListItem"] :is([class*="avatar_"], [class*="username"])') as HTMLElement | null;
+    if (!t) return;
+    const id = userIdOf(t);
+    if (!id) return;
+    const status = PresenceStore.getStatus(id) || "offline";
+    t.style.setProperty("--sc-ring", STATUS_COLORS[status] ?? STATUS_COLORS.offline);
+}
+
+// ---- tiny arrows to dots ----
+const DOT_CONTEXT = '[class*="panels_"], [role="menu"], [class*="sidebar_"] [class*="header_"], [class*="sidebar_"] [class*="container_"], [class*="sidebar_"] [class*="name_"]';
+
+function dotify(root: ParentNode) {
+    if (!settings.store.dotArrows) return;
+    root.querySelectorAll?.("svg:not([data-sc-dotted])").forEach(svg => {
+        if (!svg.closest(DOT_CONTEXT)) return;
+        const r = svg.getBoundingClientRect();
+        if (!r.width || r.width > 16 || r.height > 16) return;
+        if (svg.nextElementSibling?.classList.contains("sc-dot")) return;
+        (svg as unknown as HTMLElement).dataset.scDotted = "";
+        const dot = document.createElement("span");
+        dot.className = "sc-dot";
+        svg.after(dot);
+    });
+}
+
+function undot() {
+    document.querySelectorAll("svg[data-sc-dotted]").forEach(svg => {
+        delete (svg as unknown as HTMLElement).dataset.scDotted;
+        const n = svg.nextElementSibling;
+        if (n?.classList.contains("sc-dot")) n.remove();
+    });
+}
+
+// ---- quests: only show the promo while one is running ----
+const QuestsStore = findStoreLazy("QuestsStore");
+let questTimer: ReturnType<typeof setInterval> | undefined;
+
+function applyQuests() {
+    const root = document.documentElement;
+    if (!settings.store.onlyActiveQuests) return root.classList.remove("sc-quests-idle");
+    try {
+        const store = QuestsStore as any;
+        const all: any[] = store?.quests instanceof Map ? [...store.quests.values()] : Object.values(store?.quests ?? {});
+        const running = all.some(q => q?.userStatus?.enrolledAt && !q?.userStatus?.completedAt);
+        root.classList.toggle("sc-quests-idle", !running);
+    } catch {
+        root.classList.remove("sc-quests-idle");
+    }
+}
+
+function applyDots() {
+    if (settings.store.dotArrows) dotify(document.body); else undot();
 }
 
 function applyAll() {
@@ -182,6 +247,8 @@ function applyAll() {
     applyText();
     applyTitle();
     applyFavicon();
+    applyQuests();
+    applyDots();
 }
 
 const apply = () => applyAll();
@@ -252,15 +319,6 @@ const settings = definePluginSettings({
         ],
         onChange: apply
     },
-    settingsLayout: {
-        type: OptionType.SELECT,
-        description: "Look of Discord's settings window",
-        options: [
-            { label: "Cards (new)", value: "cards", default: true },
-            { label: "Plain", value: "plain" }
-        ],
-        onChange: apply
-    },
     animations: {
         type: OptionType.BOOLEAN,
         description: "Hover and popup animations. Turn off for an instant, static interface",
@@ -279,12 +337,6 @@ const settings = definePluginSettings({
         default: true,
         onChange: apply
     },
-    homeIcon: {
-        type: OptionType.BOOLEAN,
-        description: "Use the Shutcord mark on the home button at the top of the server list",
-        default: true,
-        onChange: apply
-    },
     favicon: {
         type: OptionType.BOOLEAN,
         description: "Use the Shutcord mark as the page icon",
@@ -294,6 +346,18 @@ const settings = definePluginSettings({
     title: {
         type: OptionType.BOOLEAN,
         description: "Say Shutcord instead of Discord in the window title",
+        default: true,
+        onChange: apply
+    },
+    onlyActiveQuests: {
+        type: OptionType.BOOLEAN,
+        description: "Hide the Quest promo above your user card unless you are running a quest",
+        default: true,
+        onChange: apply
+    },
+    dotArrows: {
+        type: OptionType.BOOLEAN,
+        description: "Turn the small dropdown arrows in menus and the user card into dots",
         default: true,
         onChange: apply
     },
@@ -309,7 +373,7 @@ const settings = definePluginSettings({
 
 export default definePlugin({
     name: "ShutcordRebrand",
-    description: "The full Shutcord rebrand in one plugin: a modern animated interface with soft rounded menus, palettes and accent, a card-style settings window, hide switches, and Shutcord naming and icons in place of Discord's. Turn it off to get plain Discord back",
+    description: "The full Shutcord rebrand in one plugin: a modern animated interface with soft rounded menus, palettes and accent, hide switches, and Shutcord naming and icons in place of Discord's. Turn it off to get plain Discord back",
     tags: ["Appearance", "Customisation"],
     authors: [Devs.Shutcord],
     enabledByDefault: true,
@@ -317,23 +381,28 @@ export default definePlugin({
 
     start() {
         enableStyle(style);
+        document.addEventListener("mouseover", onOver, true);
         applyAll();
+        questTimer = setInterval(applyQuests, 3000);
         titleObserver = new MutationObserver(applyTitle);
         const t = document.querySelector("title");
         if (t) titleObserver.observe(t, { childList: true, characterData: true, subtree: true });
     },
 
     stop() {
+        document.removeEventListener("mouseover", onOver, true);
         disableStyle(style);
         observer?.disconnect();
         observer = undefined;
         titleObserver?.disconnect();
         titleObserver = undefined;
+        clearInterval(questTimer);
+        document.documentElement.classList.remove("sc-quests-idle");
+        undot();
         cancelAnimationFrame(frame);
         frame = 0;
         pending.clear();
         restoreText();
-        homeSheet.clear();
         vars?.remove();
         vars = undefined;
         faviconEl?.remove();
@@ -341,7 +410,6 @@ export default definePlugin({
         document.title = document.title.replace(settings.store.appName.trim() || "Shutcord", "Discord");
         const d = document.documentElement.dataset;
         delete d.scPopup;
-        delete d.scSettings;
         delete d.scMotion;
         delete d.scFx;
     }
