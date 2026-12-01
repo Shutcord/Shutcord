@@ -1245,7 +1245,7 @@ export function BadgeIcon(props: IconProps) {
             {...props}
             viewBox="0 0 24 24"
         >
-            <path fill={props.fill || "currentColor"} fillRule="evenodd" d="M12 2l2.9 2.1 3.6-.1 1.1 3.4 2.9 2.2-1.1 3.4 1.1 3.4-2.9 2.2-1.1 3.4-3.6-.1L12 22l-2.9-2.1-3.6.1-1.1-3.4-2.9-2.2 1.1-3.4-1.1-3.4 2.9-2.2 1.1-3.4 3.6.1L12 2Zm-1.5 12.6 5.2-5.2-1.1-1.1-4.1 4.1-1.4-1.4L8 12.1l2.5 2.5Z" clipRule="evenodd" />
+            <path fill={props.fill || "currentColor"} fillRule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 4.5 1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5L12 6.5Z" clipRule="evenodd" />
         </Icon>
     );
 }
