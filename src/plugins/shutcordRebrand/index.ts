@@ -20,8 +20,8 @@ import { definePluginSettings } from "@api/Settings";
 import { disableStyle, enableStyle, managedStyleRootNode } from "@api/Styles";
 import { Devs } from "@utils/constants";
 import { createAndAppendStyle } from "@utils/css";
-import definePlugin, { OptionType } from "@utils/types";
 import { createSheet } from "@utils/sheet";
+import definePlugin, { OptionType } from "@utils/types";
 import { findStoreLazy } from "@webpack";
 import { PresenceStore } from "@webpack/common";
 
