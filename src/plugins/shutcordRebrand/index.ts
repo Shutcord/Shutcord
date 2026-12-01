@@ -66,7 +66,6 @@ let titleObserver: MutationObserver | undefined;
 let pending = new Set<Node>();
 let frame = 0;
 let faviconEl: HTMLLinkElement | undefined;
-let oldFavicon: string | undefined;
 
 function swap(text: string) {
     const name = settings.store.appName.trim() || "Shutcord";

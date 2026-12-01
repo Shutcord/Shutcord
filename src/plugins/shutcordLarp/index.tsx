@@ -121,7 +121,7 @@ function apply() {
     const decoration = cosmetics.decoration ? { asset: cosmetics.decoration.asset, skuId: cosmetics.decoration.skuId, expiresAt: null } : o.avatarDecorationData;
     changed = set(user, "avatarDecorationData", decoration) || changed;
 
-    const nameplate = cosmetics.nameplate;
+    const { nameplate } = cosmetics;
     changed = set(user, "collectibles", nameplate ? { ...o.collectibles, nameplate } : o.collectibles) || changed;
 
     if (profile) {

@@ -4,17 +4,17 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { AccountBadge, AccountInfo, accountFetch, errorText, fileToBase64, SlotItem } from "@api/ShutcordAccount";
 import { Settings, useSettings } from "@api/Settings";
+import { AccountBadge, accountFetch, AccountInfo, errorText, fileToBase64, SlotItem } from "@api/ShutcordAccount";
 import { Button } from "@components/Button";
 import { Heading } from "@components/Heading";
+import { ImageIcon } from "@components/Icons";
 import { Paragraph } from "@components/Paragraph";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
-import { ImageIcon } from "@components/Icons";
 import { Switch } from "@components/Switch";
 import { shouldShowContributorBadge } from "@utils/misc";
 import { reloadBadges } from "@utils/sponsorState";
-import { showToast, TextInput, UserStore, useEffect, useRef, useState } from "@webpack/common";
+import { showToast, TextInput, useEffect, useRef, UserStore, useState } from "@webpack/common";
 
 type Update = (info: AccountInfo) => void;
 
