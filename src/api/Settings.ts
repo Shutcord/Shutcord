@@ -66,6 +66,7 @@ export interface Settings {
     disableMinSize: boolean;
     hideSponsorBadges: boolean;
     hideOwnSponsorBadges: boolean;
+    hideOwnContributorBadge: boolean;
     nativeTitleBar: boolean;
     plugins: {
         [plugin: string]: {
@@ -111,6 +112,7 @@ const DefaultSettings: Settings = {
     disableMinSize: false,
     hideSponsorBadges: false,
     hideOwnSponsorBadges: false,
+    hideOwnContributorBadge: false,
     nativeTitleBar: false,
     plugins: {},
 

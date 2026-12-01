@@ -119,13 +119,13 @@ function layout() {
             pill.style.borderRadius = "999px";
     }
 
-    // the top center spot is where Discord writes the page name (the "Friends" text), so the clock takes its place
+    // the top center spot is where Discord writes the page name (the "Friends" text), so the clock takes its place.
+    // It keeps your own colours and border, only fully opaque so the page name underneath can't show through
     if (corner === "top-center" && coverTitle && shape !== "circle" && shape !== "squircle") {
         pill.style.top = "0";
         pill.style.borderRadius = shape === "square" ? "0" : "0 0 12px 12px";
         pill.style.minWidth = "260px";
-        pill.style.background = "var(--sc-bg-0, #0d0d0f)";
-        pill.style.border = "0";
+        pill.style.background = full;
         pill.style.zIndex = "99999";
     }
     draw();

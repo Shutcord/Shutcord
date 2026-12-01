@@ -193,8 +193,9 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible, [r
     --button-filled-brand-text: #0d0d0f;
     --text-brand: var(--sc-accent);
     --text-link: var(--sc-accent);
-    --control-brand-foreground: var(--sc-accent);
-    --control-brand-foreground-new: var(--sc-accent);
+    --sc-control: color-mix(in srgb, var(--sc-accent) 45%, var(--sc-bg-3));
+    --control-brand-foreground: var(--sc-control);
+    --control-brand-foreground-new: var(--sc-control);
     --focus-primary: var(--sc-accent);
 }
 
@@ -252,5 +253,4 @@ html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="title_"][
 }
 
 /* switches use the accent */
-[class*="container_"][class*="checked"] svg, [role="switch"][aria-checked="true"] { --control-brand-foreground: var(--sc-accent); }
-[role="switch"][aria-checked="true"] [class*="slider"], [class*="switch_"][class*="checked"] { background-color: var(--sc-accent) !important; }
+[role="switch"][aria-checked="true"], [role="switch"][aria-checked="true"] [class*="slider"], [class*="switch_"][class*="checked"] { background-color: var(--sc-control) !important; }

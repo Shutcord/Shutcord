@@ -50,7 +50,7 @@ const ContributorBadge: ProfileBadge = {
     iconSrc: "https://raw.githubusercontent.com/Shutcord/Shutcord/main/badges/shutcord.png",
     largeIconSrc: "https://raw.githubusercontent.com/Shutcord/Shutcord/main/badges/shutcord@2x.png",
     position: BadgePosition.START,
-    shouldShow: ({ userId }) => shouldShowContributorBadge(userId),
+    shouldShow: ({ userId }) => shouldShowContributorBadge(userId) && !(Settings.hideOwnContributorBadge && userId === UserStore.getCurrentUser()?.id),
     onClick: (_, { userId }) => openContributorModal(UserStore.getUser(userId)),
     onContextMenu(event, badge) {
         ContextMenuApi.openContextMenu(event, () => <BadgeContextMenu badge={badge} />);
