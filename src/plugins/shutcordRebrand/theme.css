@@ -109,6 +109,14 @@ button[class*="button_"]:active { transform: scale(.98); }
 }
 
 /* ---------- chat ---------- */
+/* the message box follows the palette; inner layers go clear so only one colour shows */
+[class*="channelTextArea"]:not([class*="channelTextArea"] [class*="channelTextArea"]) {
+    background: var(--sc-bg-3) !important;
+}
+[class*="channelTextArea"] :is([class*="scrollableContainer"], [class*="inner_"], [class*="textArea"]) {
+    background: transparent !important;
+}
+
 [class*="messageListItem"] [class*="mouseOver"],
 [class*="message_"]:hover {
     background-color: var(--background-mod-subtle) !important;

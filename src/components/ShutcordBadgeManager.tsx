@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-import { AccountBadge, AccountInfo, accountFetch } from "@api/ShutcordAccount";
+import { AccountBadge, accountFetch, AccountInfo } from "@api/ShutcordAccount";
 import { Button } from "@components/Button";
 import { FormSwitch } from "@components/FormSwitch";
 import { Paragraph } from "@components/Paragraph";

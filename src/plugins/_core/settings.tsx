@@ -17,11 +17,11 @@
 */
 
 import { definePluginSettings } from "@api/Settings";
-import { shouldShowContributorBadge } from "@utils/misc";
 import { BackupRestoreIcon, BadgeIcon, CloudIcon, MainSettingsIcon, PaintbrushIcon, PatchHelperIcon, PlaceholderIcon, PluginsIcon, UpdaterIcon, VesktopSettingsIcon } from "@components/Icons";
 import { BackupAndRestoreTab, CloudTab, CustomBadgesTab, EnabledPluginsTab, PatchHelperTab, PluginsTab, ShutcordTab, ThemesTab, UpdaterTab } from "@components/settings/tabs";
 import { Devs } from "@utils/constants";
 import { isTruthy } from "@utils/guards";
+import { shouldShowContributorBadge } from "@utils/misc";
 import { getTierSlots } from "@utils/sponsorState";
 import definePlugin, { IconProps, OptionType } from "@utils/types";
 import { waitFor } from "@webpack";
