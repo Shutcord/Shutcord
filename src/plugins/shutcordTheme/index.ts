@@ -92,7 +92,7 @@ const settings = definePluginSettings({
     },
     accent: {
         type: OptionType.STRING,
-        description: "Accent colour as hex, for example #d4d4d8 or #5865f2. Used for buttons, links, selections and switches",
+        description: "Accent colour as hex, for example #d4d4d8 or #5865f2. Used for text selection and the keyboard focus ring",
         default: "#d4d4d8",
         onChange: apply
     },

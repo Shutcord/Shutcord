@@ -182,23 +182,6 @@ input:focus-visible, textarea:focus-visible, [contenteditable]:focus-visible, [r
 }
 
 
-/* ---------- accent: buttons, links, switches, selection ---------- */
-.theme-dark, .theme-darker, .theme-midnight {
-    --brand-500: var(--sc-accent);
-    --brand-460: color-mix(in srgb, var(--sc-accent) 88%, white);
-    --brand-360: color-mix(in srgb, var(--sc-accent) 80%, white);
-    --brand-experiment: var(--sc-accent);
-    --button-filled-brand-background: var(--sc-accent);
-    --button-filled-brand-background-hover: color-mix(in srgb, var(--sc-accent) 85%, white);
-    --button-filled-brand-text: #0d0d0f;
-    --text-brand: var(--sc-accent);
-    --text-link: var(--sc-accent);
-    --sc-control: color-mix(in srgb, var(--sc-accent) 45%, var(--sc-bg-3));
-    --control-brand-foreground: var(--sc-control);
-    --control-brand-foreground-new: var(--sc-control);
-    --focus-primary: var(--sc-accent);
-}
-
 /* ---------- popups: how they appear ---------- */
 @keyframes sc-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 @keyframes sc-slide { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
@@ -252,5 +235,47 @@ html[data-sc-settings="cards"] [class*="standardSidebarView"] [class*="title_"][
     letter-spacing: -.01em;
 }
 
-/* switches use the accent */
-[role="switch"][aria-checked="true"], [role="switch"][aria-checked="true"] [class*="slider"], [class*="switch_"][class*="checked"] { background-color: var(--sc-control) !important; }
+
+/* ---------- restyle: calmer, rounder chrome ---------- */
+/* server list icons turn into soft squares on hover, selected one stays square */
+[class*="guilds_"] [class*="wrapper_"] [class*="icon_"], [class*="guilds_"] [class*="childWrapper"] { transition: border-radius .18s ease, background-color .15s ease; }
+
+/* channel and DM rows: pill highlight */
+[class*="sidebar_"] [class*="containerDefault"] [class*="interactive"],
+[class*="sidebar_"] [class*="channel_"],
+[class*="privateChannels"] [class*="channel_"] {
+    border-radius: calc(var(--sc-radius) - 2px) !important;
+}
+
+/* user panel at the bottom left becomes a floating card */
+[class*="sidebar_"] [class*="panels_"] {
+    background: var(--sc-bg-3) !important;
+    border: 1px solid var(--sc-line) !important;
+    border-radius: var(--sc-radius) !important;
+    margin: 0 8px 8px !important;
+}
+
+/* top bar is flat with a hairline */
+[class*="chat_"] [class*="title_"], [class*="chat_"] > [class*="subtitleContainer"] {
+    border-bottom: 1px solid var(--sc-line) !important;
+    box-shadow: none !important;
+}
+
+/* message box floats as a pill-ish card */
+[class*="channelTextArea"]:not([class*="channelTextArea"] [class*="channelTextArea"]) {
+    background: var(--sc-bg-3) !important;
+    border: 1px solid var(--sc-line) !important;
+}
+
+/* hover toolbar on messages */
+[class*="buttonContainer_"] [class*="buttons_"], [class*="hoverBarButton"] { border-radius: calc(var(--sc-radius) - 4px) !important; }
+[class*="buttonContainer_"] > [class*="buttons_"] { background: var(--sc-bg-3) !important; border: 1px solid var(--sc-line) !important; border-radius: var(--sc-radius) !important; }
+
+/* member list rows */
+[class*="membersWrap"] [class*="member_"] { border-radius: calc(var(--sc-radius) - 2px) !important; }
+
+/* tabs, pills and badges */
+[class*="tabBar"] [class*="item_"], [class*="pill_"], [class*="badge_"] { border-radius: 999px !important; }
+
+/* tooltips */
+[class*="tooltip_"] { border-radius: calc(var(--sc-radius) - 2px) !important; }
