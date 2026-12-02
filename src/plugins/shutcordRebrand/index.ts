@@ -284,6 +284,8 @@ function applyAvatars() {
 }
 
 // the profile banner has a round hole cut around the avatar; make the hole follow the avatar shape
+const THIN_GAP = 2;
+
 function applyBanners() {
     const { avatarShape } = settings.store;
     document.querySelectorAll<HTMLElement>('[class*="banner_"]').forEach(el => {
@@ -292,11 +294,11 @@ function applyBanners() {
         const m = /radial-gradient\(\s*([\d.]+)px at ([\d.]+)px (?:calc\(100% - ([\d.]+)px\)|100%)/.exec(src ?? "");
         if (!m) return;
         el.dataset.scBnSrc = m[0];
-        const radius = parseFloat(m[1]);
         const lift = parseFloat(m[3] ?? "0");
-        const gap = radius > 60 ? 8 : 6;
+        const avatar = (parseFloat(m[1]) - (parseFloat(m[1]) > 60 ? 8 : 6)) * 2;
+        const radius = avatar / 2 + THIN_GAP;
         const size = radius * 2;
-        const corner = ((parseFloat(avatarShape) / 100) * (size - gap * 2) + gap) / size;
+        const corner = ((parseFloat(avatarShape) / 100) * avatar + THIN_GAP) / size;
         const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'><rect width='1' height='1' rx='${corner}' ry='${corner}'/></svg>`;
         el.style.setProperty("--sc-bn-r", `${radius}px`);
         el.style.setProperty("--sc-bn-x", `${m[2]}px`);
@@ -446,8 +448,8 @@ const settings = definePluginSettings({
         type: OptionType.SELECT,
         description: "The gap Discord cuts in a profile banner around the avatar",
         options: [
-            { label: "Remove it", value: "none", default: true },
-            { label: "Follow the avatar shape", value: "shape" }
+            { label: "Thin, follows the avatar shape", value: "shape", default: true },
+            { label: "Remove it", value: "none" }
         ],
         onChange: apply
     },
