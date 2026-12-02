@@ -175,7 +175,7 @@ html[data-sc-motion="off"] * { transition: none !important; animation: none !imp
     mask-image: linear-gradient(#000, #000), var(--sc-bn-img) !important;
     mask-size: 100% 100%, calc(var(--sc-bn-r) * 2) calc(var(--sc-bn-r) * 2) !important;
     mask-repeat: no-repeat !important;
-    mask-position: 0 0, left calc(var(--sc-bn-x) - var(--sc-bn-r)) bottom calc(var(--sc-bn-b) - var(--sc-bn-r)) !important;
+    mask-position: 0 0, left calc(var(--sc-bn-x) - var(--sc-bn-r)) top calc(var(--sc-bn-y) - var(--sc-bn-r)) !important;
     -webkit-mask-composite: xor !important;
     mask-composite: exclude !important;
 }
