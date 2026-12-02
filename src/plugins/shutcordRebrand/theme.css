@@ -169,6 +169,17 @@ html[data-sc-motion="off"] * { transition: none !important; animation: none !imp
 [class*="wrapper_"][role="img"]:not([class*="clickable_"] > *):has(rect[mask*="status-offline"]):hover { box-shadow: 0 0 0 2px #80848e; }
 [class*="wrapper_"][role="img"]:not([class*="clickable_"] > *):has(rect[mask*="status-streaming"]):hover { box-shadow: 0 0 0 2px #593695; }
 
+/* the round hole Discord cuts in the profile banner around the avatar follows the avatar shape */
+[data-sc-bn] {
+    -webkit-mask-image: linear-gradient(#000, #000), var(--sc-bn-img) !important;
+    mask-image: linear-gradient(#000, #000), var(--sc-bn-img) !important;
+    mask-size: 100% 100%, calc(var(--sc-bn-r) * 2) calc(var(--sc-bn-r) * 2) !important;
+    mask-repeat: no-repeat !important;
+    mask-position: 0 0, left calc(var(--sc-bn-x) - var(--sc-bn-r)) bottom calc(var(--sc-bn-r) * -1) !important;
+    -webkit-mask-composite: xor !important;
+    mask-composite: exclude !important;
+}
+
 /* ---------- quests: hidden unless one is running (the plugin sets the class) ---------- */
 html.sc-quests-idle [class*="sidebar_"] [class*="quest" i] { display: none !important; }
 

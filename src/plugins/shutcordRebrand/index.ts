@@ -278,6 +278,32 @@ function applyAvatars() {
         : "");
     restoreSigs();
     applyMasks();
+    applyBanners();
+}
+
+// the profile banner has a round hole cut around the avatar; make the hole follow the avatar shape
+function applyBanners() {
+    const { avatarShape } = settings.store;
+    document.querySelectorAll<HTMLElement>('[class*="bannerOverlay"]').forEach(el => {
+        if (avatarShape === "default") return restoreBanner(el);
+        const src = el.hasAttribute("data-sc-bn") ? el.getAttribute("style") : getComputedStyle(el).maskImage;
+        const m = /radial-gradient\(\s*([\d.]+)px at ([\d.]+)px/.exec(src ?? "");
+        if (!m) return;
+        const radius = parseFloat(m[1]);
+        const size = radius * 2;
+        const corner = ((parseFloat(avatarShape) / 100) * (size - 16) + 8) / size;
+        const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'><rect width='1' height='1' rx='${corner}' ry='${corner}'/></svg>`;
+        el.style.setProperty("--sc-bn-r", `${radius}px`);
+        el.style.setProperty("--sc-bn-x", `${m[2]}px`);
+        el.style.setProperty("--sc-bn-img", `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
+        el.setAttribute("data-sc-bn", "");
+    });
+}
+
+function restoreBanner(el: HTMLElement) {
+    if (!el.hasAttribute("data-sc-bn")) return;
+    el.removeAttribute("data-sc-bn");
+    ["--sc-bn-r", "--sc-bn-x", "--sc-bn-img"].forEach(k => el.style.removeProperty(k));
 }
 
 function restoreSigs() {
@@ -438,7 +464,7 @@ export default definePlugin({
         document.addEventListener("mouseover", onOver, true);
         applyAll();
         questTimer = setInterval(applyQuests, 3000);
-        maskTimer = setInterval(applyMasks, 2000);
+        maskTimer = setInterval(() => { applyMasks(); applyBanners(); }, 600);
         titleObserver = new MutationObserver(applyTitle);
         const t = document.querySelector("title");
         if (t) titleObserver.observe(t, { childList: true, characterData: true, subtree: true });
@@ -454,6 +480,7 @@ export default definePlugin({
         avatarSheet.clear();
         clearInterval(maskTimer);
         restoreMasks();
+        document.querySelectorAll<HTMLElement>("[data-sc-bn]").forEach(restoreBanner);
         clearInterval(questTimer);
         document.documentElement.classList.remove("sc-quests-idle");
             cancelAnimationFrame(frame);
