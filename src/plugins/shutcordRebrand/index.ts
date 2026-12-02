@@ -162,7 +162,7 @@ function applyVars() {
 
     const hide = Object.keys(HIDES).filter(k => (s as any)[k]).map(k => HIDES[k]);
     if (hide.length) css += `${hide.join(",")}{display:none !important;}`;
-    css += `:root{--sc-avatar-r:${s.avatarShape === "default" ? "50%" : s.avatarShape};}`;
+    css += `:root{--sc-avatar-r:${s.avatarShape === "default" ? "50%" : s.avatarShape};--sc-avatar-p:${s.avatarShape === "default" ? 0.5 : parseFloat(s.avatarShape) / 100};}`;
     if (s.bannerHole === "none") css += "[class*='banner_']{-webkit-mask-image:none !important;mask-image:none !important;}";
     else if (s.avatarShape !== "default") css += "[class*='banner_'][class*='fill_']:not([data-sc-bn]){-webkit-mask-image:none !important;mask-image:none !important;}";
     if (s.flatStatus) css += "svg[class*='mask_'] > circle[fill='black']{display:none !important;}";
@@ -172,6 +172,35 @@ function applyVars() {
     root.dataset.scPopup = s.popup;
     root.dataset.scMotion = s.animations ? "on" : "off";
     root.dataset.scFx = s.effects;
+    root.dataset.scDots = s.editDots ? "on" : "off";
+}
+
+// the avatar is only edited through the dots button
+function onEditClick(e: MouseEvent) {
+    if (!settings.store.editDots || !(e.target instanceof Element)) return;
+    const avatar = e.target.closest('[class*="avatar_"][class*="clickable_"]');
+    if (avatar?.querySelector(':scope > [class*="editButton_"]') && !e.target.closest('[class*="editButton_"]')) {
+        e.stopPropagation();
+        e.preventDefault();
+    }
+}
+
+let peekTimer: ReturnType<typeof setTimeout> | undefined;
+let peekHeader: HTMLElement | null = null;
+
+function setPeek(header: HTMLElement | null) {
+    clearTimeout(peekTimer);
+    peekHeader?.removeAttribute("data-sc-peek");
+    peekHeader = header;
+    if (header) peekTimer = setTimeout(() => header.setAttribute("data-sc-peek", ""), 1000);
+}
+
+// resting the cursor on the banner lifts it over the avatar
+function onPeek(e: MouseEvent) {
+    const header = settings.store.bannerPeek && e.target instanceof Element
+        ? e.target.closest<HTMLElement>('[class*="profileHeaderBannerContainer_"]')?.closest<HTMLElement>('[class*="profileHeader_"]') ?? null
+        : null;
+    if (header !== peekHeader) setPeek(header);
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -467,6 +496,18 @@ const settings = definePluginSettings({
         ],
         onChange: apply
     },
+    editDots: {
+        type: OptionType.BOOLEAN,
+        description: "Three-dot edit buttons on your own profile avatar and banner instead of the pencil",
+        default: true,
+        onChange: apply
+    },
+    bannerPeek: {
+        type: OptionType.BOOLEAN,
+        description: "Hold the cursor on your profile banner for a second to lift it over the avatar",
+        default: true,
+        onChange: apply
+    },
     flatStatus: {
         type: OptionType.BOOLEAN,
         description: "Show the status as a plain dot or icon, without the dark ring cut out of the avatar around it",
@@ -494,6 +535,8 @@ export default definePlugin({
     start() {
         enableStyle(style);
         document.addEventListener("mouseover", onOver, true);
+        document.addEventListener("mouseover", onPeek, true);
+        document.addEventListener("click", onEditClick, true);
         applyAll();
         questTimer = setInterval(applyQuests, 3000);
         maskTimer = setInterval(() => { applyMasks(); applyBanners(); }, 600);
@@ -513,6 +556,9 @@ export default definePlugin({
 
     stop() {
         document.removeEventListener("mouseover", onOver, true);
+        document.removeEventListener("mouseover", onPeek, true);
+        document.removeEventListener("click", onEditClick, true);
+        setPeek(null);
         disableStyle(style);
         observer?.disconnect();
         observer = undefined;
@@ -539,5 +585,6 @@ export default definePlugin({
         delete d.scPopup;
         delete d.scMotion;
         delete d.scFx;
+        delete d.scDots;
     }
 });
