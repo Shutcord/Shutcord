@@ -164,6 +164,7 @@ function applyVars() {
     if (hide.length) css += `${hide.join(",")}{display:none !important;}`;
     css += `:root{--sc-avatar-r:${s.avatarShape === "default" ? "50%" : s.avatarShape};}`;
     if (s.bannerHole === "none") css += "[class*='banner_']{-webkit-mask-image:none !important;mask-image:none !important;}";
+    else if (s.avatarShape !== "default") css += "[class*='banner_'][class*='fill_']:not([data-sc-bn]){-webkit-mask-image:none !important;mask-image:none !important;}";
     if (s.flatStatus) css += "svg[class*='mask_'] > circle[fill='black']{display:none !important;}";
     vars.textContent = css;
 
@@ -285,24 +286,37 @@ function applyAvatars() {
 
 // the profile banner has a round hole cut around the avatar; make the hole follow the avatar shape
 const THIN_GAP = 2;
+const BANNER = '[class*="banner_"][class*="fill_"]';
 
+function findAvatar(el: HTMLElement) {
+    let root = el.parentElement;
+    for (let i = 0; i < 6 && root; i++, root = root.parentElement) {
+        const avatar = [...root.querySelectorAll<HTMLElement>('[class*="wrapper_"][role="img"]')].find(a => a.offsetWidth >= 64);
+        if (avatar) return avatar;
+    }
+}
+
+// the profile banner has a round hole cut around the avatar; draw our own around the real avatar, in its shape
 function applyBanners() {
     const { avatarShape } = settings.store;
-    document.querySelectorAll<HTMLElement>('[class*="banner_"]').forEach(el => {
+    document.querySelectorAll<HTMLElement>(BANNER).forEach(el => {
         if (avatarShape === "default" || settings.store.bannerHole !== "shape") return restoreBanner(el);
-        const src = el.dataset.scBnSrc ?? getComputedStyle(el).maskImage;
-        const m = /radial-gradient\(\s*([\d.]+)px at ([\d.]+)px (?:calc\(100% - ([\d.]+)px\)|100%)/.exec(src ?? "");
-        if (!m) return;
-        el.dataset.scBnSrc = m[0];
-        const lift = parseFloat(m[3] ?? "0");
-        const avatar = (parseFloat(m[1]) - (parseFloat(m[1]) > 60 ? 8 : 6)) * 2;
-        const radius = avatar / 2 + THIN_GAP;
-        const size = radius * 2;
-        const corner = ((parseFloat(avatarShape) / 100) * avatar + THIN_GAP) / size;
+        const avatar = findAvatar(el);
+        if (!avatar || !el.offsetWidth) return;
+        const banner = el.getBoundingClientRect();
+        const box = avatar.getBoundingClientRect();
+        const scale = banner.width / el.offsetWidth;
+        const size = box.width / scale + THIN_GAP * 2;
+        const x = (box.left + box.width / 2 - banner.left) / scale;
+        const y = (box.top + box.height / 2 - banner.top) / scale;
+        const corner = ((parseFloat(avatarShape) / 100) * (size - THIN_GAP * 2) + THIN_GAP) / size;
+        const sig = [size, x, y, corner].map(n => n.toFixed(2)).join("|");
+        if (el.dataset.scBnSig === sig) return;
+        el.dataset.scBnSig = sig;
         const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'><rect width='1' height='1' rx='${corner}' ry='${corner}'/></svg>`;
-        el.style.setProperty("--sc-bn-r", `${radius}px`);
-        el.style.setProperty("--sc-bn-x", `${m[2]}px`);
-        el.style.setProperty("--sc-bn-b", `${lift}px`);
+        el.style.setProperty("--sc-bn-r", `${size / 2}px`);
+        el.style.setProperty("--sc-bn-x", `${x}px`);
+        el.style.setProperty("--sc-bn-y", `${y}px`);
         el.style.setProperty("--sc-bn-img", `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
         el.setAttribute("data-sc-bn", "");
     });
@@ -311,8 +325,8 @@ function applyBanners() {
 function restoreBanner(el: HTMLElement) {
     if (!el.hasAttribute("data-sc-bn")) return;
     el.removeAttribute("data-sc-bn");
-    delete el.dataset.scBnSrc;
-    ["--sc-bn-r", "--sc-bn-x", "--sc-bn-b", "--sc-bn-img"].forEach(k => el.style.removeProperty(k));
+    delete el.dataset.scBnSig;
+    ["--sc-bn-r", "--sc-bn-x", "--sc-bn-y", "--sc-bn-img"].forEach(k => el.style.removeProperty(k));
 }
 
 function restoreSigs() {
@@ -484,10 +498,14 @@ export default definePlugin({
         questTimer = setInterval(applyQuests, 3000);
         maskTimer = setInterval(() => { applyMasks(); applyBanners(); }, 600);
         bannerObserver = new MutationObserver(muts => {
-            const added = muts.some(m => [...m.addedNodes].some(n => n instanceof Element && (n.matches('[class*="banner_"]') || n.querySelector('[class*="banner_"]'))));
-            if (added) applyBanners();
+            const hit = muts.some(m =>
+                m.type === "attributes"
+                    ? m.target instanceof Element && m.target.matches(BANNER)
+                    : [...m.addedNodes].some(n => n instanceof Element && (n.matches(BANNER) || n.querySelector(BANNER)))
+            );
+            if (hit) applyBanners();
         });
-        bannerObserver.observe(document.body, { childList: true, subtree: true });
+        bannerObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style"] });
         titleObserver = new MutationObserver(applyTitle);
         const t = document.querySelector("title");
         if (t) titleObserver.observe(t, { childList: true, characterData: true, subtree: true });
