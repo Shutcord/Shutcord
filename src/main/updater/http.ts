@@ -46,7 +46,13 @@ async function calculateGitChanges() {
     const isOutdated = await fetchUpdates();
     if (!isOutdated) return [];
 
-    const data = await githubGet(`/compare/${gitHash}...HEAD`);
+    let data: any;
+    try {
+        data = await githubGet(`/compare/${gitHash}...HEAD`);
+    } catch {
+        // an unknown build hash or a rate limit must not hide that an update exists
+        return [{ hash: "latest", author: "Shutcord", message: "A newer build is available" }];
+    }
 
     return data.commits.map((c: any) => ({
         // github api only sends the long sha
