@@ -12,7 +12,7 @@ import { UserProfileStore, UserStore } from "@webpack/common";
 
 import { BADGE_PRESETS } from "./catalog";
 import { openLarpEditor } from "./Editor";
-import { readJson, setEditorOpener, settings } from "./store";
+import { ACCOUNT_FIELDS, AccountLarp, readJson, setEditorOpener, settings } from "./store";
 
 setEditorOpener(openLarpEditor);
 
@@ -54,6 +54,7 @@ interface Original {
 
 const originals = new Map<string, Original>();
 let timer: ReturnType<typeof setInterval> | undefined;
+let switcherObserver: MutationObserver | undefined;
 let lastTarget: string | undefined;
 
 const same = (a: any, b: any) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
@@ -83,7 +84,98 @@ function set(obj: any, key: string, value: any) {
     return true;
 }
 
+// ---- one set of larp settings per account ----
+let account: string | undefined;
+
+function accountMap(): Record<string, AccountLarp> {
+    return readJson<Record<string, AccountLarp>>(settings.store.accounts, {});
+}
+
+function snapshot(me: string): AccountLarp {
+    const s = settings.store;
+    const o = originals.get(me);
+    const entry: any = {};
+    for (const k of ACCOUNT_FIELDS) entry[k] = s[k];
+    if (o && targetId() === me) entry.real = { username: o.username, globalName: o.globalName };
+    else entry.real = accountMap()[me]?.real;
+    return entry;
+}
+
+function persist(me: string) {
+    const map = accountMap();
+    const next = JSON.stringify({ ...map, [me]: snapshot(me) });
+    if (next !== JSON.stringify(map)) settings.store.accounts = next;
+}
+
+function switchAccount(me: string) {
+    if (account) persist(account);
+    const first = account === undefined;
+    restore();
+    lastTarget = undefined;
+
+    const saved = accountMap()[me];
+    const s = settings.store as any;
+    if (saved) {
+        for (const k of ACCOUNT_FIELDS) s[k] = (saved as any)[k];
+    } else if (!first) {
+        // a new account starts clean, the first one keeps what was set before accounts were separated
+        for (const k of ACCOUNT_FIELDS) s[k] = k === "fakeNitro" ? false : k === "badgeKeys" ? "[]" : k === "cosmetics" ? "{}" : "";
+    }
+    account = me;
+    refreshBadges();
+}
+
+// ---- show the larp in the account switcher too ----
+const swapped = new Map<Text, string>();
+const swappedImgs = new Map<HTMLImageElement, string>();
+
+function patchSwitcher() {
+    const entries = Object.values(accountMap()).filter(e => e.real && (e.username || e.displayName || e.avatarUrl));
+    if (!entries.length) return;
+
+    document.querySelectorAll('[role="menu"], [role="dialog"]').forEach(root => {
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+        let n: Node | null;
+        while ((n = walker.nextNode())) {
+            const node = n as Text;
+            const text = node.nodeValue?.trim();
+            if (!text) continue;
+            const hit = entries.find(e => text === e.real!.username || (e.real!.globalName && text === e.real!.globalName));
+            if (!hit) continue;
+
+            const shown = (text === hit.real!.username ? hit.username : hit.displayName || hit.username) || text;
+            if (shown !== text) {
+                if (!swapped.has(node)) swapped.set(node, node.nodeValue!);
+                node.nodeValue = node.nodeValue!.replace(text, shown);
+            }
+
+            if (hit.avatarUrl) {
+                let up: HTMLElement | null = node.parentElement;
+                for (let i = 0; i < 5 && up; i++, up = up.parentElement) {
+                    const img = up.querySelector("img");
+                    if (img) {
+                        if (img.src !== hit.avatarUrl) {
+                            if (!swappedImgs.has(img)) swappedImgs.set(img, img.src);
+                            img.src = hit.avatarUrl;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    });
+}
+
+function restoreSwitcher() {
+    for (const [node, text] of swapped) if (node.isConnected) node.nodeValue = text;
+    for (const [img, src] of swappedImgs) if (img.isConnected) img.src = src;
+    swapped.clear();
+    swappedImgs.clear();
+}
+
 function apply() {
+    const me = UserStore.getCurrentUser()?.id;
+    if (me && me !== account) switchAccount(me);
     if (badgeSig !== settings.store.badgeKeys) refreshBadges();
 
     const id = targetId();
@@ -142,6 +234,8 @@ function apply() {
     }
 
     if (changed) (UserStore as any).emitChange?.();
+    if (account) persist(account);
+    patchSwitcher();
 }
 
 const LarpIcon = ({ className }: { className?: string; }) => (
@@ -177,14 +271,20 @@ export default definePlugin({
         refreshBadges();
         apply();
         timer = setInterval(apply, 1500);
+        switcherObserver = new MutationObserver(() => requestAnimationFrame(patchSwitcher));
+        switcherObserver.observe(document.body, { childList: true, subtree: true });
     },
 
     stop() {
+        switcherObserver?.disconnect();
+        switcherObserver = undefined;
         clearInterval(timer);
         timer = undefined;
         for (const b of activeBadges) removeProfileBadge(b);
         activeBadges = [];
         restore();
+        restoreSwitcher();
+        account = undefined;
         lastTarget = undefined;
         (UserStore as any).emitChange?.();
     }
