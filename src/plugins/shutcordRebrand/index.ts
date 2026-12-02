@@ -162,7 +162,7 @@ function applyVars() {
     const hide = Object.keys(HIDES).filter(k => (s as any)[k]).map(k => HIDES[k]);
     if (hide.length) css += `${hide.join(",")}{display:none !important;}`;
     css += `:root{--sc-avatar-r:${s.avatarShape === "default" ? "50%" : s.avatarShape};}`;
-    if (s.flatStatus) css += `svg[class*="mask_"] > circle[fill="black"]{display:none !important;}`;
+    if (s.flatStatus) css += "svg[class*='mask_'] > circle[fill='black']{display:none !important;}";
     vars.textContent = css;
 
     const root = document.documentElement;
