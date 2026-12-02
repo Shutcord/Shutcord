@@ -180,6 +180,14 @@ html[data-sc-motion="off"] * { transition: none !important; animation: none !imp
     mask-composite: exclude !important;
 }
 
+/* no edit pencil or other circle drawn over the profile avatar on hover */
+:is([class*="avatarStack_"], [class*="editOverlay"], [class*="avatar_"][class*="clickable_"])::before,
+:is([class*="avatarStack_"], [class*="editOverlay"], [class*="avatar_"][class*="clickable_"])::after {
+    content: none !important;
+    display: none !important;
+}
+[class*="editOverlay"] > :not(img) { display: none !important; }
+
 /* ---------- quests: hidden unless one is running (the plugin sets the class) ---------- */
 html.sc-quests-idle [class*="sidebar_"] [class*="quest" i] { display: none !important; }
 
