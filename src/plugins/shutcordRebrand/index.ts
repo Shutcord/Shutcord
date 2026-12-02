@@ -267,8 +267,11 @@ function restoreMasks() {
 }
 
 function applyAvatars() {
-    const { avatarShape: r } = settings.store;
+    const { avatarShape: r, flatStatus } = settings.store;
     const shaped = r !== "default";
+    const root = document.documentElement;
+    root.style.setProperty("--sc-avatar-r", shaped ? r : "50%");
+    root.classList.toggle("sc-flat-status", flatStatus);
     // plain <img> avatars, and the rings drawn around profile pictures
     avatarSheet.set(shaped
         ? `img[class*="avatar"], [class*="avatar"] > img { border-radius: ${r} !important; }
@@ -453,7 +456,8 @@ export default definePlugin({
         clearInterval(maskTimer);
         restoreMasks();
         clearInterval(questTimer);
-        document.documentElement.classList.remove("sc-quests-idle");
+        document.documentElement.classList.remove("sc-quests-idle", "sc-flat-status");
+        document.documentElement.style.removeProperty("--sc-avatar-r");
             cancelAnimationFrame(frame);
         frame = 0;
         pending.clear();
