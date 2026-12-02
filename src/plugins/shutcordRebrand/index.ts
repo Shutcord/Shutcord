@@ -64,6 +64,7 @@ const originals = new WeakMap<Text, string>();
 const touched = new Set<Text>();
 let observer: MutationObserver | undefined;
 let titleObserver: MutationObserver | undefined;
+let bannerObserver: MutationObserver | undefined;
 let pending = new Set<Node>();
 let frame = 0;
 let faviconEl: HTMLLinkElement | undefined;
@@ -162,6 +163,7 @@ function applyVars() {
     const hide = Object.keys(HIDES).filter(k => (s as any)[k]).map(k => HIDES[k]);
     if (hide.length) css += `${hide.join(",")}{display:none !important;}`;
     css += `:root{--sc-avatar-r:${s.avatarShape === "default" ? "50%" : s.avatarShape};}`;
+    if (s.bannerHole === "none") css += "[class*='banner_']{-webkit-mask-image:none !important;mask-image:none !important;}";
     if (s.flatStatus) css += "svg[class*='mask_'] > circle[fill='black']{display:none !important;}";
     vars.textContent = css;
 
@@ -285,7 +287,7 @@ function applyAvatars() {
 function applyBanners() {
     const { avatarShape } = settings.store;
     document.querySelectorAll<HTMLElement>('[class*="banner_"]').forEach(el => {
-        if (avatarShape === "default") return restoreBanner(el);
+        if (avatarShape === "default" || settings.store.bannerHole !== "shape") return restoreBanner(el);
         const src = el.dataset.scBnSrc ?? getComputedStyle(el).maskImage;
         const m = /radial-gradient\(\s*([\d.]+)px at ([\d.]+)px (?:calc\(100% - ([\d.]+)px\)|100%)/.exec(src ?? "");
         if (!m) return;
@@ -440,6 +442,15 @@ const settings = definePluginSettings({
         ],
         onChange: apply
     },
+    bannerHole: {
+        type: OptionType.SELECT,
+        description: "The gap Discord cuts in a profile banner around the avatar",
+        options: [
+            { label: "Remove it", value: "none", default: true },
+            { label: "Follow the avatar shape", value: "shape" }
+        ],
+        onChange: apply
+    },
     flatStatus: {
         type: OptionType.BOOLEAN,
         description: "Show the status as a plain dot or icon, without the dark ring cut out of the avatar around it",
@@ -470,6 +481,11 @@ export default definePlugin({
         applyAll();
         questTimer = setInterval(applyQuests, 3000);
         maskTimer = setInterval(() => { applyMasks(); applyBanners(); }, 600);
+        bannerObserver = new MutationObserver(muts => {
+            const added = muts.some(m => [...m.addedNodes].some(n => n instanceof Element && (n.matches('[class*="banner_"]') || n.querySelector('[class*="banner_"]'))));
+            if (added) applyBanners();
+        });
+        bannerObserver.observe(document.body, { childList: true, subtree: true });
         titleObserver = new MutationObserver(applyTitle);
         const t = document.querySelector("title");
         if (t) titleObserver.observe(t, { childList: true, characterData: true, subtree: true });
@@ -482,6 +498,8 @@ export default definePlugin({
         observer = undefined;
         titleObserver?.disconnect();
         titleObserver = undefined;
+        bannerObserver?.disconnect();
+        bannerObserver = undefined;
         avatarSheet.clear();
         clearInterval(maskTimer);
         restoreMasks();
