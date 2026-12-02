@@ -64,5 +64,25 @@ export const settings = definePluginSettings({
         description: "",
         default: "{}",
         hidden: true
+    },
+    accounts: {
+        type: OptionType.STRING,
+        description: "",
+        default: "{}",
+        hidden: true
     }
 });
+
+/** The fields above are kept separately for every account you are logged in with */
+export const ACCOUNT_FIELDS = ["userId", "username", "displayName", "avatarUrl", "fakeNitro", "badgeKeys", "cosmetics"] as const;
+
+export interface AccountLarp {
+    userId: string;
+    username: string;
+    displayName: string;
+    avatarUrl: string;
+    fakeNitro: boolean;
+    badgeKeys: string;
+    cosmetics: string;
+    real?: { username: string; globalName: string | null | undefined; };
+}

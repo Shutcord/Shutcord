@@ -215,8 +215,27 @@ function applyQuests() {
 }
 
 function applyAvatars() {
-    const shape = settings.store.avatarShape;
-    avatarSheet.set(shape === "default" ? "" : `img[class*="avatar"] { border-radius: ${shape} !important; }`);
+    const { avatarShape: r, flatStatus } = settings.store;
+    const shaped = r !== "default";
+    let css = "";
+
+    if (shaped) {
+        // plain images, then the masked ones (profile, member list, account switcher). The mask is what gives them their round shape, so it goes
+        css += `img[class*="avatar"], [class*="avatar"] img { border-radius: ${r} !important; }
+foreignObject[mask*="avatar"] { mask: none !important; -webkit-mask: none !important; }
+foreignObject[mask*="avatar"] > div, foreignObject[mask*="avatar"] img, foreignObject[mask*="avatar"] [class*="avatar"] { border-radius: ${r} !important; overflow: hidden; }
+[class*="avatar"] > svg { overflow: visible; }
+`;
+    }
+
+    if (flatStatus) {
+        // without the mask the dark cut-out around the status dot disappears and the dot sits straight on the avatar
+        css += `foreignObject[mask*="avatar"] { mask: none !important; -webkit-mask: none !important; }
+svg[class*="mask"] rect[mask*="status"] { stroke: none !important; }
+`;
+    }
+
+    avatarSheet.set(css);
 }
 
 function applyAll() {
@@ -334,13 +353,19 @@ const settings = definePluginSettings({
     },
     avatarShape: {
         type: OptionType.SELECT,
-        description: "Shape of avatars in chat and the member list",
+        description: "Shape of avatars everywhere: chat, member list, profile and the account switcher",
         options: [
             { label: "Discord default", value: "default", default: true },
             { label: "Squircle", value: "30%" },
             { label: "Rounded square", value: "12%" },
             { label: "Square", value: "0" }
         ],
+        onChange: apply
+    },
+    flatStatus: {
+        type: OptionType.BOOLEAN,
+        description: "Show the status as a plain dot or icon, without the dark ring cut out of the avatar around it",
+        default: true,
         onChange: apply
     },
     hideMembers: { type: OptionType.BOOLEAN, description: "Hide the member list", default: false, onChange: apply },
