@@ -186,6 +186,43 @@ html[data-sc-motion="off"] * { transition: none !important; animation: none !imp
     border-radius: var(--sc-avatar-r, 50%) !important;
 }
 
+/* ---------- your own profile: three-dot edit buttons instead of the pencil ---------- */
+html[data-sc-dots="on"] [class*="avatar_"][class*="clickable_"]:has(> [class*="editButton_"]) { cursor: default !important; }
+html[data-sc-dots="on"] [class*="avatar_"][class*="clickable_"]:has(> [class*="editButton_"]) [class*="overlay_"]::after { display: none !important; }
+html[data-sc-dots="on"] [class*="avatar_"][class*="clickable_"] > [class*="editButton_"] {
+    inset: auto !important;
+    top: calc(max(var(--sc-avatar-p, 0.5) * 29.29%, 10px) - 16px) !important;
+    right: calc(max(var(--sc-avatar-p, 0.5) * 29.29%, 10px) - 16px) !important;
+    transform: none !important;
+    margin: 0 !important;
+}
+html[data-sc-dots="on"] :is([class*="avatar_"][class*="clickable_"], [class*="profileHeaderBannerContainer_"]) > [class*="editButton_"],
+html[data-sc-dots="on"] [class*="profileHeaderBannerContainer_"] [class*="editButton_"] {
+    opacity: 0;
+    transition: opacity .15s ease;
+}
+html[data-sc-dots="on"] :is([class*="avatar_"][class*="clickable_"], [class*="profileHeaderBannerContainer_"]):hover > [class*="editButton_"],
+html[data-sc-dots="on"] [class*="profileHeaderBannerContainer_"]:hover [class*="editButton_"],
+html[data-sc-dots="on"] [class*="editButton_"]:focus-within { opacity: 1; }
+html[data-sc-dots="on"] :is([class*="avatar_"][class*="clickable_"], [class*="profileHeaderBannerContainer_"]) [class*="editButton_"] [class*="icon_"] { display: none !important; }
+html[data-sc-dots="on"] :is([class*="avatar_"][class*="clickable_"], [class*="profileHeaderBannerContainer_"]) [class*="editButton_"] [class*="buttonChildren_"]::before {
+    content: "";
+    display: block;
+    width: 16px;
+    height: 16px;
+    background:
+        radial-gradient(circle at 2.5px 8px, #fff 1.6px, transparent 2px),
+        radial-gradient(circle at 8px 8px, #fff 1.6px, transparent 2px),
+        radial-gradient(circle at 13.5px 8px, #fff 1.6px, transparent 2px);
+}
+
+/* ---------- your own profile: rest on the banner and it lifts over the avatar ---------- */
+[class*="profileHeaderBannerContainer_"] { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+[class*="profileHeader_"] [class*="avatar_"][class*="clickable_"] { transition: opacity .3s ease, transform .35s cubic-bezier(.2, .8, .2, 1); }
+[data-sc-peek] [class*="profileHeaderBannerContainer_"] { position: relative; z-index: 6; transform: translateY(2px) scale(1.012); }
+[data-sc-peek] [class*="banner_"][class*="fill_"] { -webkit-mask-image: none !important; mask-image: none !important; }
+[data-sc-peek] [class*="avatar_"][class*="clickable_"] { opacity: .2; transform: translateY(8px) scale(.96); }
+
 /* ---------- quests: hidden unless one is running (the plugin sets the class) ---------- */
 html.sc-quests-idle [class*="sidebar_"] [class*="quest" i] { display: none !important; }
 
