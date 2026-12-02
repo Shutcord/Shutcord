@@ -274,7 +274,7 @@ function applyAvatars() {
     // plain <img> avatars, and the rings drawn around profile pictures
     avatarSheet.set(shaped
         ? `img[class*="avatar"], [class*="avatar"] > img { border-radius: ${r} !important; }
-[class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"] { border-radius: ${r} !important; }`
+:is([class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"], [class*="avatar_"][class*="clickable_"]), :is([class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"], [class*="avatar_"][class*="clickable_"])::before, :is([class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"], [class*="avatar_"][class*="clickable_"])::after { border-radius: ${r} !important; }`
         : "");
     restoreSigs();
     applyMasks();
