@@ -216,6 +216,17 @@ html[data-sc-dots="on"] :is([class*="avatar_"][class*="clickable_"], [class*="pr
         radial-gradient(circle at 13.5px 8px, #fff 1.6px, transparent 2px);
 }
 
+/* the Remove Avatar entry we add, and keeping the helper menu out of sight while it runs */
+[data-sc-remove], [data-sc-remove] * { color: #f23f43 !important; }
+[data-sc-remove]:hover { background: rgba(242, 63, 67, .14) !important; }
+html[data-sc-quiet] [role="menu"] { opacity: 0 !important; pointer-events: none; }
+
+/* edit pencils (badges and the rest) only show while their area is hovered */
+html[data-sc-dots="on"] [class*="editButton_"] { opacity: 0; transition: opacity .15s ease; }
+html[data-sc-dots="on"] :hover > [class*="editButton_"],
+html[data-sc-dots="on"] [class*="editButton_"]:hover,
+html[data-sc-dots="on"] [class*="editButton_"]:focus-within { opacity: 1; }
+
 /* ---------- your own profile: rest on the banner and it lifts over the avatar ---------- */
 [class*="profileHeaderBannerContainer_"] { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
 [class*="profileHeader_"] [class*="avatar_"][class*="clickable_"] { transition: opacity .3s ease, transform .35s cubic-bezier(.2, .8, .2, 1); }
