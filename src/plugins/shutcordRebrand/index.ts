@@ -237,7 +237,7 @@ function applyMasks() {
 
         if (!originalMasks.has(mask)) originalMasks.set(mask, mask.innerHTML);
         const wantSig = `${r}|${flatStatus}`;
-        if ((mask as HTMLElement).dataset.scSig === wantSig) return;
+        if ((mask as unknown as HTMLElement).dataset.scSig === wantSig) return;
 
         mask.innerHTML = originalMasks.get(mask)!;
         const white = mask.querySelector('[fill="white"], [fill="#fff"], [fill="#ffffff"]');
@@ -254,14 +254,14 @@ function applyMasks() {
         }
         // the black parts are the hole cut around the status dot
         if (flatStatus && isStatusAvatar) mask.querySelectorAll('[fill="black"], [fill="#000"], [fill="#000000"]').forEach(e => e.remove());
-        (mask as HTMLElement).dataset.scSig = wantSig;
+        (mask as unknown as HTMLElement).dataset.scSig = wantSig;
     });
 }
 
 function restoreMasks() {
     for (const [mask, html] of originalMasks) {
         mask.innerHTML = html;
-        delete (mask as HTMLElement).dataset.scSig;
+        delete (mask as unknown as HTMLElement).dataset.scSig;
     }
     originalMasks.clear();
 }
@@ -280,7 +280,7 @@ function applyAvatars() {
 
 function restoreSigs() {
     // a changed setting means every mask is redone from its original
-    for (const mask of originalMasks.keys()) delete (mask as HTMLElement).dataset.scSig;
+    for (const mask of originalMasks.keys()) delete (mask as unknown as HTMLElement).dataset.scSig;
 }
 
 function applyAll() {
