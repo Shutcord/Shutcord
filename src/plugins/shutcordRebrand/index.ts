@@ -231,8 +231,8 @@ function applyMasks() {
 
     document.querySelectorAll("mask").forEach(mask => {
         const id = mask.id || "";
-        const isStatusAvatar = /^svg-mask-avatar-status/.test(id);
-        const isPlain = /^svg-mask-(avatar-default|squircle)$/.test(id) || /^svg-mask-avatar-(voice|call|stage)/.test(id);
+        const isStatusAvatar = /^svg-mask-avatar(-decoration)?-status/.test(id);
+        const isPlain = /^svg-mask-(avatar-default|squircle)$/.test(id) || /^svg-mask-avatar-(voice|call|stage|decoration)/.test(id);
         if (!isStatusAvatar && !isPlain) return;
 
         if (!originalMasks.has(mask)) originalMasks.set(mask, mask.innerHTML);
@@ -241,7 +241,7 @@ function applyMasks() {
 
         mask.innerHTML = originalMasks.get(mask)!;
         const white = mask.querySelector('[fill="white"], [fill="#fff"], [fill="#ffffff"]');
-        if (r != null && white && white.tagName !== "path") {
+        if (r != null && white) {
             const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
             rect.setAttribute("fill", "white");
             rect.setAttribute("x", "0");
