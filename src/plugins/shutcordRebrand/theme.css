@@ -169,9 +169,6 @@ html[data-sc-motion="off"] * { transition: none !important; animation: none !imp
 [class*="wrapper_"][role="img"]:has(rect[mask*="status-offline"]):hover { box-shadow: 0 0 0 2px #80848e; }
 [class*="wrapper_"][role="img"]:has(rect[mask*="status-streaming"]):hover { box-shadow: 0 0 0 2px #593695; }
 
-/* the dark disc Discord draws behind the status dot */
-html.sc-flat-status svg[class*="mask_"] > circle[fill="black"] { display: none; }
-
 /* ---------- quests: hidden unless one is running (the plugin sets the class) ---------- */
 html.sc-quests-idle [class*="sidebar_"] [class*="quest" i] { display: none !important; }
 
