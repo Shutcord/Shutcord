@@ -161,6 +161,8 @@ function applyVars() {
 
     const hide = Object.keys(HIDES).filter(k => (s as any)[k]).map(k => HIDES[k]);
     if (hide.length) css += `${hide.join(",")}{display:none !important;}`;
+    css += `:root{--sc-avatar-r:${s.avatarShape === "default" ? "50%" : s.avatarShape};}`;
+    if (s.flatStatus) css += `svg[class*="mask_"] > circle[fill="black"]{display:none !important;}`;
     vars.textContent = css;
 
     const root = document.documentElement;
@@ -267,11 +269,8 @@ function restoreMasks() {
 }
 
 function applyAvatars() {
-    const { avatarShape: r, flatStatus } = settings.store;
+    const { avatarShape: r } = settings.store;
     const shaped = r !== "default";
-    const root = document.documentElement;
-    root.style.setProperty("--sc-avatar-r", shaped ? r : "50%");
-    root.classList.toggle("sc-flat-status", flatStatus);
     // plain <img> avatars, and the rings drawn around profile pictures
     avatarSheet.set(shaped
         ? `img[class*="avatar"], [class*="avatar"] > img { border-radius: ${r} !important; }
@@ -456,8 +455,7 @@ export default definePlugin({
         clearInterval(maskTimer);
         restoreMasks();
         clearInterval(questTimer);
-        document.documentElement.classList.remove("sc-quests-idle", "sc-flat-status");
-        document.documentElement.style.removeProperty("--sc-avatar-r");
+        document.documentElement.classList.remove("sc-quests-idle");
             cancelAnimationFrame(frame);
         frame = 0;
         pending.clear();
