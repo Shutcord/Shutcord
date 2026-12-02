@@ -44,7 +44,6 @@ import { JSX } from "react";
 import Plugins, { ExcludedPlugins, PluginMeta } from "~plugins";
 
 import { PluginCard } from "./PluginCard";
-import { UIElementsButton } from "./UIElements";
 
 export const cl = classNameFactory("sc-plugins-");
 export const logger = new Logger("PluginSettings", "#a6d189");
@@ -331,7 +330,6 @@ function PluginSettings({ onlyEnabled = false }: { onlyEnabled?: boolean; }) {
 
             </>}
 
-            <UIElementsButton />
         </SettingsTab >
     );
 }

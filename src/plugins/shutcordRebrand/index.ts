@@ -175,15 +175,58 @@ function applyVars() {
     root.dataset.scDots = s.editDots ? "on" : "off";
 }
 
+let removeBypass = false;
+
 // the avatar is only edited through the dots button
 function onEditClick(e: MouseEvent) {
-    if (!settings.store.editDots || !(e.target instanceof Element)) return;
+    if (removeBypass || !settings.store.editDots || !(e.target instanceof Element)) return;
     const avatar = e.target.closest('[class*="avatar_"][class*="clickable_"]');
     if (avatar?.querySelector(':scope > [class*="editButton_"]') && !e.target.closest('[class*="editButton_"]')) {
         e.stopPropagation();
         e.preventDefault();
     }
 }
+
+const menuItems = (root: ParentNode) => [...root.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+const labelOf = (el: HTMLElement) => el.textContent?.trim();
+
+// the menu opened by the dots button has no Remove Avatar entry; run it through the avatar's own menu
+function removeAvatar() {
+    const avatar = document.querySelector<HTMLElement>('[class*="avatar_"][class*="clickable_"]:has(> [class*="editButton_"])');
+    if (!avatar) return;
+    const { dataset } = document.documentElement;
+    dataset.scQuiet = "";
+    removeBypass = true;
+    avatar.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+    removeBypass = false;
+    let tries = 0;
+    const timer = setInterval(() => {
+        const item = menuItems(document).find(i => labelOf(i) === "Remove Avatar" && !i.hasAttribute("data-sc-remove"));
+        if (item) item.click();
+        if (item || ++tries > 20) {
+            clearInterval(timer);
+            delete dataset.scQuiet;
+        }
+    }, 50);
+}
+
+function addRemoveItem(menu: HTMLElement) {
+    const items = menuItems(menu);
+    const decoration = items.find(i => labelOf(i) === "Change Avatar Decoration");
+    if (!decoration || items.some(i => labelOf(i) === "Remove Avatar")) return;
+    const item = decoration.cloneNode(true) as HTMLElement;
+    item.removeAttribute("id");
+    item.setAttribute("data-sc-remove", "");
+    const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if (n.nodeValue?.trim()) n.nodeValue = "Remove Avatar";
+    item.addEventListener("click", e => {
+        e.stopPropagation();
+        removeAvatar();
+    });
+    decoration.after(item);
+}
+
+let menuObserver: MutationObserver | undefined;
 
 let peekTimer: ReturnType<typeof setTimeout> | undefined;
 let peekHeader: HTMLElement | null = null;
@@ -537,6 +580,17 @@ export default definePlugin({
         document.addEventListener("mouseover", onOver, true);
         document.addEventListener("mouseover", onPeek, true);
         document.addEventListener("click", onEditClick, true);
+        menuObserver = new MutationObserver(muts => {
+            if (!settings.store.editDots) return;
+            for (const m of muts) {
+                for (const n of m.addedNodes) {
+                    if (!(n instanceof HTMLElement)) continue;
+                    const menu = n.matches('[role="menu"]') ? n : n.querySelector<HTMLElement>('[role="menu"]');
+                    if (menu) addRemoveItem(menu);
+                }
+            }
+        });
+        menuObserver.observe(document.body, { childList: true, subtree: true });
         applyAll();
         questTimer = setInterval(applyQuests, 3000);
         maskTimer = setInterval(() => { applyMasks(); applyBanners(); }, 600);
@@ -559,6 +613,8 @@ export default definePlugin({
         document.removeEventListener("mouseover", onPeek, true);
         document.removeEventListener("click", onEditClick, true);
         setPeek(null);
+        menuObserver?.disconnect();
+        menuObserver = undefined;
         disableStyle(style);
         observer?.disconnect();
         observer = undefined;
