@@ -214,28 +214,73 @@ function applyQuests() {
     }
 }
 
+// Discord draws almost every avatar through a few shared SVG masks (a round shape, and a round shape with a hole for the status dot).
+// Changing those masks changes every avatar at once: chat, member list, profile, account switcher.
+const originalMasks = new Map<Element, string>();
+let maskTimer: ReturnType<typeof setInterval> | undefined;
+
+function radiusOf(shape: string) {
+    if (shape === "default") return null;
+    if (shape === "0") return 0;
+    return parseFloat(shape) / 100;
+}
+
+function applyMasks() {
+    const { avatarShape, flatStatus } = settings.store;
+    const r = radiusOf(avatarShape);
+
+    document.querySelectorAll("mask").forEach(mask => {
+        const id = mask.id || "";
+        const isStatusAvatar = /^svg-mask-avatar-status/.test(id);
+        const isPlain = /^svg-mask-(avatar-default|squircle)$/.test(id) || /^svg-mask-avatar-(voice|call|stage)/.test(id);
+        if (!isStatusAvatar && !isPlain) return;
+
+        if (!originalMasks.has(mask)) originalMasks.set(mask, mask.innerHTML);
+        const wantSig = `${r}|${flatStatus}`;
+        if ((mask as HTMLElement).dataset.scSig === wantSig) return;
+
+        mask.innerHTML = originalMasks.get(mask)!;
+        const white = mask.querySelector('[fill="white"], [fill="#fff"], [fill="#ffffff"]');
+        if (r != null && white && white.tagName !== "path") {
+            const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            rect.setAttribute("fill", "white");
+            rect.setAttribute("x", "0");
+            rect.setAttribute("y", "0");
+            rect.setAttribute("width", "1");
+            rect.setAttribute("height", "1");
+            rect.setAttribute("rx", String(r));
+            rect.setAttribute("ry", String(r));
+            white.replaceWith(rect);
+        }
+        // the black parts are the hole cut around the status dot
+        if (flatStatus && isStatusAvatar) mask.querySelectorAll('[fill="black"], [fill="#000"], [fill="#000000"]').forEach(e => e.remove());
+        (mask as HTMLElement).dataset.scSig = wantSig;
+    });
+}
+
+function restoreMasks() {
+    for (const [mask, html] of originalMasks) {
+        mask.innerHTML = html;
+        delete (mask as HTMLElement).dataset.scSig;
+    }
+    originalMasks.clear();
+}
+
 function applyAvatars() {
-    const { avatarShape: r, flatStatus } = settings.store;
+    const { avatarShape: r } = settings.store;
     const shaped = r !== "default";
-    let css = "";
+    // plain <img> avatars, and the rings drawn around profile pictures
+    avatarSheet.set(shaped
+        ? `img[class*="avatar"], [class*="avatar"] > img { border-radius: ${r} !important; }
+[class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"] { border-radius: ${r} !important; }`
+        : "");
+    restoreSigs();
+    applyMasks();
+}
 
-    if (shaped) {
-        // plain images, then the masked ones (profile, member list, account switcher). The mask is what gives them their round shape, so it goes
-        css += `img[class*="avatar"], [class*="avatar"] img { border-radius: ${r} !important; }
-foreignObject[mask*="avatar"] { mask: none !important; -webkit-mask: none !important; }
-foreignObject[mask*="avatar"] > div, foreignObject[mask*="avatar"] img, foreignObject[mask*="avatar"] [class*="avatar"] { border-radius: ${r} !important; overflow: hidden; }
-[class*="avatar"] > svg { overflow: visible; }
-`;
-    }
-
-    if (flatStatus) {
-        // without the mask the dark cut-out around the status dot disappears and the dot sits straight on the avatar
-        css += `foreignObject[mask*="avatar"] { mask: none !important; -webkit-mask: none !important; }
-svg[class*="mask"] rect[mask*="status"] { stroke: none !important; }
-`;
-    }
-
-    avatarSheet.set(css);
+function restoreSigs() {
+    // a changed setting means every mask is redone from its original
+    for (const mask of originalMasks.keys()) delete (mask as HTMLElement).dataset.scSig;
 }
 
 function applyAll() {
@@ -391,6 +436,7 @@ export default definePlugin({
         document.addEventListener("mouseover", onOver, true);
         applyAll();
         questTimer = setInterval(applyQuests, 3000);
+        maskTimer = setInterval(applyMasks, 2000);
         titleObserver = new MutationObserver(applyTitle);
         const t = document.querySelector("title");
         if (t) titleObserver.observe(t, { childList: true, characterData: true, subtree: true });
@@ -404,6 +450,8 @@ export default definePlugin({
         titleObserver?.disconnect();
         titleObserver = undefined;
         avatarSheet.clear();
+        clearInterval(maskTimer);
+        restoreMasks();
         clearInterval(questTimer);
         document.documentElement.classList.remove("sc-quests-idle");
             cancelAnimationFrame(frame);
