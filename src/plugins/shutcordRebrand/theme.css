@@ -180,6 +180,12 @@ html[data-sc-motion="off"] * { transition: none !important; animation: none !imp
     mask-composite: exclude !important;
 }
 
+/* the dark disc and other layers drawn over the profile avatar on hover follow the avatar shape */
+:is([class*="avatarStack_"], [class*="editOverlay"], [class*="avatar_"][class*="clickable_"])::before,
+:is([class*="avatarStack_"], [class*="editOverlay"], [class*="avatar_"][class*="clickable_"])::after {
+    border-radius: var(--sc-avatar-r, 50%) !important;
+}
+
 /* ---------- quests: hidden unless one is running (the plugin sets the class) ---------- */
 html.sc-quests-idle [class*="sidebar_"] [class*="quest" i] { display: none !important; }
 
