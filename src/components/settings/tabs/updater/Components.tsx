@@ -82,7 +82,7 @@ export function Updatable(props: CommonProps) {
                 <>
                     <Paragraph>Failed to check updates. Check the console for more info</Paragraph>
                     <ErrorCard style={{ padding: "1em" }}>
-                        <p>{updateError.stderr || updateError.stdout || "An unknown error occurred"}</p>
+                        <p>{updateError.stderr || updateError.stdout || updateError.message || "An unknown error occurred"}</p>
                     </ErrorCard>
                 </>
             ) : (
