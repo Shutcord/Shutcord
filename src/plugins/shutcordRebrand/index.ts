@@ -284,17 +284,21 @@ function applyAvatars() {
 // the profile banner has a round hole cut around the avatar; make the hole follow the avatar shape
 function applyBanners() {
     const { avatarShape } = settings.store;
-    document.querySelectorAll<HTMLElement>('[class*="bannerOverlay"]').forEach(el => {
+    document.querySelectorAll<HTMLElement>('[class*="banner_"]').forEach(el => {
         if (avatarShape === "default") return restoreBanner(el);
-        const src = el.hasAttribute("data-sc-bn") ? el.getAttribute("style") : getComputedStyle(el).maskImage;
-        const m = /radial-gradient\(\s*([\d.]+)px at ([\d.]+)px/.exec(src ?? "");
+        const src = el.dataset.scBnSrc ?? getComputedStyle(el).maskImage;
+        const m = /radial-gradient\(\s*([\d.]+)px at ([\d.]+)px (?:calc\(100% - ([\d.]+)px\)|100%)/.exec(src ?? "");
         if (!m) return;
+        el.dataset.scBnSrc = m[0];
         const radius = parseFloat(m[1]);
+        const lift = parseFloat(m[3] ?? "0");
+        const gap = radius > 60 ? 8 : 6;
         const size = radius * 2;
-        const corner = ((parseFloat(avatarShape) / 100) * (size - 16) + 8) / size;
+        const corner = ((parseFloat(avatarShape) / 100) * (size - gap * 2) + gap) / size;
         const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1 1' preserveAspectRatio='none'><rect width='1' height='1' rx='${corner}' ry='${corner}'/></svg>`;
         el.style.setProperty("--sc-bn-r", `${radius}px`);
         el.style.setProperty("--sc-bn-x", `${m[2]}px`);
+        el.style.setProperty("--sc-bn-b", `${lift}px`);
         el.style.setProperty("--sc-bn-img", `url("data:image/svg+xml,${encodeURIComponent(svg)}")`);
         el.setAttribute("data-sc-bn", "");
     });
@@ -303,7 +307,8 @@ function applyBanners() {
 function restoreBanner(el: HTMLElement) {
     if (!el.hasAttribute("data-sc-bn")) return;
     el.removeAttribute("data-sc-bn");
-    ["--sc-bn-r", "--sc-bn-x", "--sc-bn-img"].forEach(k => el.style.removeProperty(k));
+    delete el.dataset.scBnSrc;
+    ["--sc-bn-r", "--sc-bn-x", "--sc-bn-b", "--sc-bn-img"].forEach(k => el.style.removeProperty(k));
 }
 
 function restoreSigs() {
