@@ -474,7 +474,7 @@ const renamed = () => { restoreText(); applyAll(); };
 
 const ACCENTS = ["#8ea2ff", "#34d399", "#f472b6", "#fbbf24", "#f87171", "#22d3ee", "#a78bfa", "#e4e4e7"];
 
-function AccentPicker(): JSX.Element {
+function AccentPicker() {
     const { accent } = settings.use(["accent"]);
     return (
         <section>
