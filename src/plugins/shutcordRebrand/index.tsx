@@ -704,7 +704,11 @@ export default definePlugin({
         addEditorToggles(document);
         applyAll();
         questTimer = setInterval(applyQuests, 3000);
-        maskTimer = setInterval(() => { applyMasks(); applyBanners(); }, 600);
+        maskTimer = setInterval(() => {
+            applyMasks();
+            applyBanners();
+            if (settings.store.editorDrawer) addEditorToggles(document);
+        }, 600);
         bannerObserver = new MutationObserver(muts => {
             const hit = muts.some(m =>
                 m.type === "attributes"
