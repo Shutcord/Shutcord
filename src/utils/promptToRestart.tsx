@@ -27,17 +27,28 @@ export function promptToRestart(
         ? relaunch
         : () => location.reload();
 
-    openModal(modalProps => (
-        <ConfirmModal
-            variant="primary"
-            {...modalProps}
-            {...props}
+    openModal(modalProps => {
+        try {
+            return (
+                <ConfirmModal
+                    variant="primary"
+                    {...modalProps}
+                    {...props}
 
-            title={title}
-            subtitle={subtitle}
-            confirmText={confirmText}
-            cancelText={cancelText}
-            onConfirm={onConfirm}
-        />
-    ));
+                    title={title}
+                    subtitle={subtitle}
+                    confirmText={confirmText}
+                    cancelText={cancelText}
+                    onConfirm={onConfirm}
+                />
+            );
+        } catch {
+            // Discord's confirm modal could not be found (it changes between Discord updates): ask with a plain dialog instead of crashing
+            setTimeout(() => {
+                modalProps.onClose();
+                if (confirm(`${title}\n\n${subtitle}`)) onConfirm();
+            }, 0);
+            return null;
+        }
+    });
 }
