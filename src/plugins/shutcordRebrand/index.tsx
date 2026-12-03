@@ -247,12 +247,14 @@ const editorToggles = new Map<HTMLElement, HTMLElement>();
 const closeButtons = new Map<HTMLElement, HTMLElement>();
 
 function findClose(layout: HTMLElement, card: DOMRect) {
+    const outer = layout.querySelector<HTMLElement>(':scope > [class*="outer_"]');
     const known = closeButtons.get(layout);
     if (known?.isConnected) return known;
     let best: HTMLElement | undefined;
     let bestDist = Infinity;
     document.querySelectorAll<HTMLElement>('button[aria-label="Close" i]').forEach(b => {
-        if (layout.contains(b)) return;
+        // the button sits next to the card, inside the editor layout but not inside the card itself
+        if (outer?.contains(b) || b.closest("[data-sc-editor-toggle]")) return;
         const r = b.getBoundingClientRect();
         if (!r.width) return;
         const dist = Math.hypot(r.left - card.right, r.top - card.top);
