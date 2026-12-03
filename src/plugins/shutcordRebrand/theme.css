@@ -234,25 +234,27 @@ html[data-sc-dots="on"] [class*="editButton_"]:focus-within { opacity: 1; }
 [data-sc-peek] [class*="banner_"][class*="fill_"] { -webkit-mask-image: none !important; mask-image: none !important; }
 [data-sc-peek] [class*="avatar_"][class*="clickable_"] { opacity: .2; transform: translateY(8px) scale(.96); }
 
-/* ---------- profile editor: a closed side drawer, opened with the Customize button ---------- */
+/* ---------- profile editor: a closed side drawer, opened with the Customize button ----------
+   The editor layout keeps a 242px slot on the left of the profile card. The drawer lives in that slot,
+   and while it is closed the card slides half a slot to the left so it stays centred. */
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] {
     position: absolute !important;
-    top: 10px;
-    bottom: 10px;
-    left: 10px;
+    top: 0;
+    bottom: 0;
+    left: 0;
     height: auto !important;
-    width: 260px !important;
-    min-width: 260px !important;
-    max-width: 260px !important;
+    width: 230px !important;
+    min-width: 230px !important;
+    max-width: 230px !important;
     background: var(--sc-bg-2) !important;
     border: 1px solid var(--sc-line);
-    border-radius: var(--sc-radius) !important;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, .55);
+    border-radius: 16px !important;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, .5);
     overflow: hidden;
     z-index: 5;
     opacity: 0;
     pointer-events: none;
-    transform: translateX(calc(-100% - 24px));
+    transform: translateX(-28px);
     transition: transform .4s var(--sc-ease, cubic-bezier(.2, .8, .2, 1)), opacity .25s ease;
 }
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"][data-sc-editor="open"] > aside[class*="editingPanel_"] {
@@ -261,26 +263,31 @@ html[data-sc-drawer="on"] [class*="editingPanelEnabled_"][data-sc-editor="open"]
     transform: none;
 }
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"] {
-    margin-left: 0;
-    transition: margin-left .4s var(--sc-ease, cubic-bezier(.2, .8, .2, 1));
+    transform: translateX(-121px);
+    transition: transform .4s var(--sc-ease, cubic-bezier(.2, .8, .2, 1));
 }
-html[data-sc-drawer="on"] [class*="editingPanelEnabled_"][data-sc-editor="open"] > [class*="outer_"] { margin-left: 280px; }
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"][data-sc-editor="open"] > [class*="outer_"] { transform: none; }
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"],
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"] :is([class*="inner_"], [class*="backgroundImage_"], [class*="scrim_"]) { border-radius: 16px !important; }
+
+/* Discord's own hide/show styles arrow, the Customize button replaces it */
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] [aria-label*="Styles" i] { display: none !important; }
 
 [data-sc-editor-toggle] { display: none; }
 html[data-sc-drawer="on"] [data-sc-editor-toggle] {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
     position: absolute;
-    top: 14px;
-    left: 14px;
+    top: 12px;
+    left: 6px;
     z-index: 6;
     height: 32px;
+    min-width: 32px;
     padding: 0 12px;
     border: 1px solid var(--sc-line-strong);
-    border-radius: calc(var(--sc-radius) - 2px);
+    border-radius: 10px;
     background: var(--sc-bg-3);
     color: var(--sc-text);
     font: inherit;
@@ -291,7 +298,8 @@ html[data-sc-drawer="on"] [data-sc-editor-toggle] {
 }
 html[data-sc-drawer="on"] [data-sc-editor-toggle]:hover { background: var(--sc-bg-4); }
 html[data-sc-drawer="on"] [data-sc-editor-toggle] svg { transition: transform .4s var(--sc-ease, ease); }
-html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] { left: 284px; }
+html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] { left: 190px; top: 9px; padding: 0; }
+html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] span { display: none; }
 html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] svg { transform: rotate(180deg); }
 
 /* ---------- quests: hidden unless one is running (the plugin sets the class) ---------- */
