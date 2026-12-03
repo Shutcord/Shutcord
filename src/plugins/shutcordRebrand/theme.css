@@ -234,26 +234,65 @@ html[data-sc-dots="on"] [class*="editButton_"]:focus-within { opacity: 1; }
 [data-sc-peek] [class*="banner_"][class*="fill_"] { -webkit-mask-image: none !important; mask-image: none !important; }
 [data-sc-peek] [class*="avatar_"][class*="clickable_"] { opacity: .2; transform: translateY(8px) scale(.96); }
 
-/* ---------- profile editor: the side panel opens on the left and the profile slides over to the right ---------- */
-@keyframes sc-panel-in { from { width: 0; max-width: 0; opacity: 0; transform: translateX(-36px); } to { width: 242px; max-width: 242px; opacity: 1; transform: none; } }
-@keyframes sc-profile-in { from { opacity: .6; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
-
-[class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] {
+/* ---------- profile editor: a closed side drawer, opened with the Customize button ---------- */
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] {
+    position: absolute !important;
+    top: 10px;
+    bottom: 10px;
+    left: 10px;
+    height: auto !important;
+    width: 260px !important;
+    min-width: 260px !important;
+    max-width: 260px !important;
     background: var(--sc-bg-2) !important;
-    border-right: 1px solid var(--sc-line);
-    box-shadow: 10px 0 28px rgba(0, 0, 0, .35);
+    border: 1px solid var(--sc-line);
+    border-radius: var(--sc-radius) !important;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, .55);
     overflow: hidden;
-    z-index: 2;
+    z-index: 5;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(calc(-100% - 24px));
+    transition: transform .4s var(--sc-ease, cubic-bezier(.2, .8, .2, 1)), opacity .25s ease;
 }
-[class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] :is(h1, h2, h3, [class*="title"], [class*="header"]) { color: var(--sc-text); }
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"][data-sc-editor="open"] > aside[class*="editingPanel_"] {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+}
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"] {
+    margin-left: 0;
+    transition: margin-left .4s var(--sc-ease, cubic-bezier(.2, .8, .2, 1));
+}
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"][data-sc-editor="open"] > [class*="outer_"] { margin-left: 280px; }
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"],
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"] :is([class*="inner_"], [class*="backgroundImage_"], [class*="scrim_"]) { border-radius: 16px !important; }
 
-html[data-sc-motion="on"] [class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] {
-    transition: width .35s var(--sc-ease, ease), max-width .35s var(--sc-ease, ease), opacity .25s ease;
-    animation: sc-panel-in .45s var(--sc-ease, cubic-bezier(.2, .8, .2, 1)) backwards;
+[data-sc-editor-toggle] { display: none; }
+html[data-sc-drawer="on"] [data-sc-editor-toggle] {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 6;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--sc-line-strong);
+    border-radius: calc(var(--sc-radius) - 2px);
+    background: var(--sc-bg-3);
+    color: var(--sc-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: left .4s var(--sc-ease, cubic-bezier(.2, .8, .2, 1)), background-color .15s ease;
 }
-html[data-sc-motion="on"] [class*="editingPanelEnabled_"] > [class*="outer_"] {
-    animation: sc-profile-in .45s var(--sc-ease, cubic-bezier(.2, .8, .2, 1)) backwards;
-}
+html[data-sc-drawer="on"] [data-sc-editor-toggle]:hover { background: var(--sc-bg-4); }
+html[data-sc-drawer="on"] [data-sc-editor-toggle] svg { transition: transform .4s var(--sc-ease, ease); }
+html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] { left: 284px; }
+html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] svg { transform: rotate(180deg); }
 
 /* ---------- quests: hidden unless one is running (the plugin sets the class) ---------- */
 html.sc-quests-idle [class*="sidebar_"] [class*="quest" i] { display: none !important; }
