@@ -5,8 +5,8 @@
  */
 
 import { ConfirmModalProps } from "@vencord/discord-types";
-import { ConfirmModal, openModal } from "@webpack/common";
 
+import { shutDialog } from "./dialog";
 import { relaunch } from "./native";
 
 /**
@@ -27,28 +27,13 @@ export function promptToRestart(
         ? relaunch
         : () => location.reload();
 
-    openModal(modalProps => {
-        try {
-            return (
-                <ConfirmModal
-                    variant="primary"
-                    {...modalProps}
-                    {...props}
-
-                    title={title}
-                    subtitle={subtitle}
-                    confirmText={confirmText}
-                    cancelText={cancelText}
-                    onConfirm={onConfirm}
-                />
-            );
-        } catch {
-            // Discord's confirm modal could not be found (it changes between Discord updates): ask with a plain dialog instead of crashing
-            setTimeout(() => {
-                modalProps.onClose();
-                if (confirm(`${title}\n\n${subtitle}`)) onConfirm();
-            }, 0);
-            return null;
-        }
+    shutDialog({
+        title: typeof title === "string" ? title : "Restart Required",
+        body: typeof subtitle === "string" ? subtitle : "",
+        confirmText: typeof confirmText === "string" ? confirmText : "Restart now",
+        cancelText: typeof cancelText === "string" ? cancelText : "Later!"
+    }).then(ok => {
+        if (ok) onConfirm();
+        else props.onCancel?.();
     });
 }
