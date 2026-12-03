@@ -237,17 +237,22 @@ let editorObserver: MutationObserver | undefined;
 
 const EDITOR = '[class*="editingPanelEnabled_"]';
 
-// the profile editor panel stays closed until this button opens it
-// the button follows the card (closed) or the drawer (open), measured so it never depends on the slot width
+// The profile editor panel stays closed until this button opens it.
+// The button lives on <body> (never inside Discord's own React tree, which crashes when its children change)
+// and is placed from the measured card (closed) or drawer (open).
+const editorToggles = new Map<HTMLElement, HTMLElement>();
+
 function placeToggle(layout: HTMLElement, button: HTMLElement) {
     const open = layout.hasAttribute("data-sc-editor");
     const target = layout.querySelector<HTMLElement>(open ? ":scope > aside" : ':scope > [class*="outer_"]');
-    if (!target) return;
-    const l = layout.getBoundingClientRect();
-    const r = target.getBoundingClientRect();
-    if (!r.width) return;
-    button.style.left = `${Math.round((open ? r.right : r.left) - l.left - 40)}px`;
-    button.style.top = `${Math.round(r.top - l.top + (open ? 9 : 12))}px`;
+    const r = target?.getBoundingClientRect();
+    if (!r?.width) {
+        button.style.display = "none";
+        return;
+    }
+    button.style.display = "";
+    button.style.left = `${Math.round((open ? r.right : r.left) - 40)}px`;
+    button.style.top = `${Math.round(r.top + (open ? 9 : 12))}px`;
 }
 
 function followToggle(layout: HTMLElement, button: HTMLElement, ms: number) {
@@ -260,7 +265,7 @@ function followToggle(layout: HTMLElement, button: HTMLElement, ms: number) {
 }
 
 function addEditorToggle(layout: HTMLElement) {
-    if (layout.querySelector(":scope > [data-sc-editor-toggle]")) return;
+    if (editorToggles.has(layout)) return;
     const button = document.createElement("button");
     button.type = "button";
     button.setAttribute("data-sc-editor-toggle", "");
@@ -270,16 +275,24 @@ function addEditorToggle(layout: HTMLElement) {
         const open = !layout.hasAttribute("data-sc-editor");
         if (open) layout.setAttribute("data-sc-editor", "open");
         else layout.removeAttribute("data-sc-editor");
+        if (open) button.setAttribute("data-open", "");
+        else button.removeAttribute("data-open");
         button.setAttribute("aria-label", open ? "Hide Styles" : "Show Styles");
         followToggle(layout, button, 700);
     };
-    layout.append(button);
+    document.body.append(button);
+    editorToggles.set(layout, button);
     followToggle(layout, button, 1500);
-    new ResizeObserver(() => placeToggle(layout, button)).observe(layout);
 }
 
 function addEditorToggles(root: ParentNode) {
     root.querySelectorAll<HTMLElement>(EDITOR).forEach(addEditorToggle);
+    for (const [layout, button] of editorToggles) {
+        if (!layout.isConnected) {
+            button.remove();
+            editorToggles.delete(layout);
+        } else placeToggle(layout, button);
+    }
 }
 
 let peekTimer: ReturnType<typeof setTimeout> | undefined;
@@ -731,6 +744,7 @@ export default definePlugin({
         editorObserver?.disconnect();
         editorObserver = undefined;
         document.querySelectorAll("[data-sc-editor-toggle]").forEach(e => e.remove());
+        editorToggles.clear();
         document.querySelectorAll(EDITOR).forEach(e => e.removeAttribute("data-sc-editor"));
         menuObserver?.disconnect();
         menuObserver = undefined;

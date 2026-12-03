@@ -284,8 +284,8 @@ html[data-sc-drawer="on"] [data-sc-editor-toggle] {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    position: absolute;
-    z-index: 6;
+    position: fixed;
+    z-index: 2000;
     width: 32px;
     height: 32px;
     padding: 0;
@@ -298,8 +298,8 @@ html[data-sc-drawer="on"] [data-sc-editor-toggle] {
 }
 html[data-sc-drawer="on"] [data-sc-editor-toggle]:hover { background: var(--sc-bg-4); }
 html[data-sc-drawer="on"] [data-sc-editor-toggle] .sc-ed-close,
-html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] .sc-ed-open { display: none; }
-html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] .sc-ed-close { display: block; }
+html[data-sc-drawer="on"] [data-sc-editor-toggle][data-open] .sc-ed-open { display: none; }
+html[data-sc-drawer="on"] [data-sc-editor-toggle][data-open] .sc-ed-close { display: block; }
 html[data-sc-drawer="on"] [data-sc-editor-toggle]::after {
     content: attr(aria-label);
     position: absolute;
