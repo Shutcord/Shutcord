@@ -369,9 +369,17 @@ function radiusOf(shape: string) {
     return parseFloat(shape) / 100;
 }
 
+let maskKey: string | undefined;
+
+// Discord redraws a mask's children when the status changes, which drops our edits, so every pass looks at what is really there
 function applyMasks() {
     const { avatarShape, flatStatus } = settings.store;
     const r = radiusOf(avatarShape);
+    const key = `${r}|${flatStatus}`;
+    if (key !== maskKey) {
+        restoreMasks();
+        maskKey = key;
+    }
 
     document.querySelectorAll("mask").forEach(mask => {
         const id = mask.id || "";
@@ -379,14 +387,16 @@ function applyMasks() {
         const isPlain = /^svg-mask-(avatar-default|squircle)$/.test(id) || /^svg-mask-avatar-(voice|call|stage|decoration)/.test(id);
         if (!isStatusAvatar && !isPlain) return;
 
-        if (!originalMasks.has(mask)) originalMasks.set(mask, mask.innerHTML);
-        const wantSig = `${r}|${flatStatus}`;
-        if ((mask as unknown as HTMLElement).dataset.scSig === wantSig) return;
-
-        mask.innerHTML = originalMasks.get(mask)!;
-        const white = mask.querySelector('[fill="white"], [fill="#fff"], [fill="#ffffff"]');
+        const mine = mask.querySelector("[data-sc]");
+        const white = mask.querySelector('[fill="white"]:not([data-sc]), [fill="#fff"]:not([data-sc]), [fill="#ffffff"]:not([data-sc])');
+        const blacks = flatStatus && isStatusAvatar
+            ? mask.querySelectorAll('[fill="black"], [fill="#000"], [fill="#000000"]')
+            : [];
         if (r != null && white) {
+            // fresh from Discord: remember it, then draw our shape
+            originalMasks.set(mask, mask.innerHTML);
             const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+            rect.setAttribute("data-sc", "");
             rect.setAttribute("fill", "white");
             rect.setAttribute("x", "0");
             rect.setAttribute("y", "0");
@@ -395,19 +405,18 @@ function applyMasks() {
             rect.setAttribute("rx", String(r));
             rect.setAttribute("ry", String(r));
             white.replaceWith(rect);
+        } else if (!mine && blacks.length && !originalMasks.has(mask)) {
+            originalMasks.set(mask, mask.innerHTML);
         }
         // the black parts are the hole cut around the status dot
-        if (flatStatus && isStatusAvatar) mask.querySelectorAll('[fill="black"], [fill="#000"], [fill="#000000"]').forEach(e => e.remove());
-        (mask as unknown as HTMLElement).dataset.scSig = wantSig;
+        blacks.forEach(e => e.remove());
     });
 }
 
 function restoreMasks() {
-    for (const [mask, html] of originalMasks) {
-        mask.innerHTML = html;
-        delete (mask as unknown as HTMLElement).dataset.scSig;
-    }
+    for (const [mask, html] of originalMasks) mask.innerHTML = html;
     originalMasks.clear();
+    maskKey = undefined;
 }
 
 function applyAvatars() {
@@ -418,7 +427,6 @@ function applyAvatars() {
         ? `img[class*="avatar"], [class*="avatar"] > img { border-radius: ${r} !important; }
 :is([class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"], [class*="avatar_"][class*="clickable_"]), :is([class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"], [class*="avatar_"][class*="clickable_"])::before, :is([class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"], [class*="avatar_"][class*="clickable_"])::after { border-radius: ${r} !important; }`
         : "");
-    restoreSigs();
     applyMasks();
     applyBanners();
 }
@@ -466,11 +474,6 @@ function restoreBanner(el: HTMLElement) {
     el.removeAttribute("data-sc-bn");
     delete el.dataset.scBnSig;
     ["--sc-bn-r", "--sc-bn-x", "--sc-bn-y", "--sc-bn-img"].forEach(k => el.style.removeProperty(k));
-}
-
-function restoreSigs() {
-    // a changed setting means every mask is redone from its original
-    for (const mask of originalMasks.keys()) delete (mask as unknown as HTMLElement).dataset.scSig;
 }
 
 function applyAll() {
