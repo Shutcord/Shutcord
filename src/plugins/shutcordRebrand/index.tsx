@@ -16,14 +16,19 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { plugins } from "@api/PluginManager";
 import { definePluginSettings } from "@api/Settings";
 import { disableStyle, enableStyle, managedStyleRootNode } from "@api/Styles";
+import { UserAreaButton, UserAreaRenderProps } from "@api/UserArea";
+import { Heading } from "@components/Heading";
+import { Paragraph } from "@components/Paragraph";
+import { openPluginModal } from "@components/settings/tabs/plugins/PluginModal";
 import { Devs } from "@utils/constants";
 import { createAndAppendStyle } from "@utils/css";
 import { createSheet } from "@utils/sheet";
 import definePlugin, { OptionType } from "@utils/types";
 import { findStoreLazy } from "@webpack";
-import { PresenceStore } from "@webpack/common";
+import { ColorPicker, PresenceStore } from "@webpack/common";
 
 import style from "./theme.css?managed";
 
@@ -418,6 +423,41 @@ function applyAll() {
 const apply = () => applyAll();
 const renamed = () => { restoreText(); applyAll(); };
 
+const ACCENTS = ["#8ea2ff", "#34d399", "#f472b6", "#fbbf24", "#f87171", "#22d3ee", "#a78bfa", "#e4e4e7"];
+
+function AccentPicker(): JSX.Element {
+    const { accent } = settings.use(["accent"]);
+    return (
+        <section>
+            <Heading>Accent colour</Heading>
+            <Paragraph>Used for the focus ring, text selection and scrollbar hover</Paragraph>
+            <ColorPicker
+                color={parseInt(hex(accent, "#8ea2ff").slice(1), 16)}
+                onChange={value => {
+                    if (value != null) settings.store.accent = `#${value.toString(16).padStart(6, "0")}`;
+                }}
+                showEyeDropper={false}
+                suggestedColors={ACCENTS}
+            />
+        </section>
+    );
+}
+
+const RebrandIcon = ({ className }: { className?: string; }) => (
+    <img className={className} src={MARK} alt="" width={20} height={20} style={{ borderRadius: 4 }} />
+);
+
+function RebrandButton({ iconForeground, hideTooltips, nameplate }: UserAreaRenderProps) {
+    return (
+        <UserAreaButton
+            tooltipText={hideTooltips ? void 0 : "Edit ShutcordRebrand"}
+            icon={<RebrandIcon className={iconForeground} />}
+            plated={nameplate != null}
+            onClick={() => openPluginModal(plugins.ShutcordRebrand)}
+        />
+    );
+}
+
 const settings = definePluginSettings({
     preset: {
         type: OptionType.SELECT,
@@ -433,10 +473,9 @@ const settings = definePluginSettings({
         onChange: apply
     },
     accent: {
-        type: OptionType.STRING,
-        description: "Accent colour as hex, for example #8ea2ff or #34d399. Used for the focus ring, text selection and scrollbar hover",
+        type: OptionType.COMPONENT,
         default: "#8ea2ff",
-        onChange: apply
+        component: AccentPicker
     },
     effects: {
         type: OptionType.SELECT,
@@ -573,7 +612,12 @@ export default definePlugin({
     tags: ["Appearance", "Customisation"],
     authors: [Devs.Shutcord],
     enabledByDefault: true,
+    dependencies: ["UserAreaAPI"],
     settings,
+    userAreaButton: {
+        icon: RebrandIcon,
+        render: RebrandButton
+    },
 
     start() {
         enableStyle(style);
