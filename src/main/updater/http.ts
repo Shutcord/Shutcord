@@ -69,6 +69,9 @@ async function fetchUpdates() {
     if (hash === gitHash)
         return false;
 
+    // every check used to add the same files again, which then got written twice at once
+    PendingUpdates = [];
+
     data.assets.forEach(({ name, browser_download_url }) => {
         if (SHUTCORD_FILES.some(s => name.startsWith(s))) {
             PendingUpdates.push([name, browser_download_url]);
