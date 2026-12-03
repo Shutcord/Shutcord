@@ -243,7 +243,46 @@ const EDITOR = '[class*="editingPanelEnabled_"]';
 // and is placed from the measured card (closed) or drawer (open).
 const editorToggles = new Map<HTMLElement, HTMLElement>();
 
+// Discord's profile close button (a real <button>, the window buttons in the title bar are <div>s) is moved beside the card, mirroring the styles button
+const closeButtons = new Map<HTMLElement, HTMLElement>();
+
+function findClose(layout: HTMLElement, card: DOMRect) {
+    const known = closeButtons.get(layout);
+    if (known?.isConnected) return known;
+    let best: HTMLElement | undefined;
+    let bestDist = Infinity;
+    document.querySelectorAll<HTMLElement>('button[aria-label="Close" i]').forEach(b => {
+        if (layout.contains(b)) return;
+        const r = b.getBoundingClientRect();
+        if (!r.width) return;
+        const dist = Math.hypot(r.left - card.right, r.top - card.top);
+        if (dist < bestDist && dist < 600) {
+            best = b;
+            bestDist = dist;
+        }
+    });
+    if (best) closeButtons.set(layout, best);
+    return best;
+}
+
+function placeClose(layout: HTMLElement) {
+    const outer = layout.querySelector<HTMLElement>(':scope > [class*="outer_"]');
+    const r = outer?.getBoundingClientRect();
+    if (!r?.width) return;
+    const x = findClose(layout, r);
+    if (!x) return;
+    const dx = Number(x.dataset.scDx ?? 0);
+    const dy = Number(x.dataset.scDy ?? 0);
+    const b = x.getBoundingClientRect();
+    const nx = Math.round(r.right + 8 - (b.left - dx));
+    const ny = Math.round(r.top + 12 - (b.top - dy));
+    x.dataset.scDx = String(nx);
+    x.dataset.scDy = String(ny);
+    x.style.transform = `translate(${nx}px, ${ny}px)`;
+}
+
 function placeToggle(layout: HTMLElement, button: HTMLElement) {
+    placeClose(layout);
     const open = layout.hasAttribute("data-sc-editor");
     const target = layout.querySelector<HTMLElement>(open ? ":scope > aside" : ':scope > [class*="outer_"]');
     const r = target?.getBoundingClientRect();
@@ -769,6 +808,12 @@ export default definePlugin({
         editorObserver = undefined;
         document.querySelectorAll("[data-sc-editor-toggle]").forEach(e => e.remove());
         editorToggles.clear();
+        document.querySelectorAll<HTMLElement>("[data-sc-dx]").forEach(e => {
+            e.style.transform = "";
+            delete e.dataset.scDx;
+            delete e.dataset.scDy;
+        });
+        closeButtons.clear();
         document.querySelectorAll(EDITOR).forEach(e => e.removeAttribute("data-sc-editor"));
         menuObserver?.disconnect();
         menuObserver = undefined;
