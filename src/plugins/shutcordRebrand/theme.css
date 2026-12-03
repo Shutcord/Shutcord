@@ -218,6 +218,16 @@ html[data-sc-dots="on"] :is([class*="avatar_"][class*="clickable_"], [class*="pr
         radial-gradient(circle at 13.5px 8px, #fff 1.6px, transparent 2px);
 }
 
+/* the dots box is a solid dark square instead of glass */
+html[data-sc-dots="on"] :is([class*="avatar_"][class*="clickable_"], [class*="profileHeaderBannerContainer_"]) [class*="editButton_"],
+html[data-sc-dots="on"] [class*="profileHeaderBannerContainer_"] [class*="editButton_"] {
+    background: rgba(14, 14, 16, .94) !important;
+    border: 1px solid var(--sc-line-strong, rgba(255, 255, 255, .1)) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+html[data-sc-dots="on"] :is([class*="avatar_"][class*="clickable_"], [class*="profileHeaderBannerContainer_"]) [class*="editButton_"]:hover { background: rgba(32, 32, 36, .96) !important; }
+
 /* the Remove Avatar entry we add, and keeping the helper menu out of sight while it runs */
 [data-sc-remove], [data-sc-remove] * { color: #f23f43 !important; }
 [data-sc-remove]:hover { background: rgba(242, 63, 67, .14) !important; }

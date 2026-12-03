@@ -303,7 +303,7 @@ function setPeek(header: HTMLElement | null) {
     clearTimeout(peekTimer);
     peekHeader?.removeAttribute("data-sc-peek");
     peekHeader = header;
-    if (header) peekTimer = setTimeout(() => header.setAttribute("data-sc-peek", ""), 1000);
+    if (header) peekTimer = setTimeout(() => header.setAttribute("data-sc-peek", ""), 120);
 }
 
 // resting the cursor on the banner lifts it over the avatar
@@ -438,11 +438,17 @@ function applyAvatars() {
 [class*="wrapper_"][role="img"] > svg > foreignObject > * { border-radius: ${r} !important; overflow: hidden; }
 `
         : "";
+    // a flat status dot would otherwise sit on top of the picture: nudge it out past the corner (percent = of the avatar's svg box)
+    const nudge = flatStatus
+        ? `[class*="wrapper_"][role="img"] > svg { overflow: visible; }
+[class*="wrapper_"][role="img"] svg rect[mask] { transform: translate(6%, 6%); }
+`
+        : "";
     // plain <img> avatars, and the rings drawn around profile pictures
     avatarSheet.set(shaped
-        ? flat + `img[class*="avatar"], [class*="avatar"] > img { border-radius: ${r} !important; }
+        ? nudge + flat + `img[class*="avatar"], [class*="avatar"] > img { border-radius: ${r} !important; }
 :is([class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"], [class*="avatar_"][class*="clickable_"]), :is([class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"], [class*="avatar_"][class*="clickable_"])::before, :is([class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"], [class*="avatar_"][class*="clickable_"])::after { border-radius: ${r} !important; }`
-        : "");
+        : nudge);
     applyMasks();
     applyBanners();
 }
