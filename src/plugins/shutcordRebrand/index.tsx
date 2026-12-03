@@ -383,6 +383,8 @@ function applyMasks() {
         restoreMasks();
         maskKey = key;
     }
+    // a flat status needs no hole, so CSS shapes the avatar itself (see applyAvatars) and nothing in Discord's masks is touched
+    if (r != null && flatStatus) return;
 
     document.querySelectorAll("mask").forEach(mask => {
         const id = mask.id || "";
@@ -428,11 +430,17 @@ function restoreMasks() {
 }
 
 function applyAvatars() {
-    const { avatarShape: r } = settings.store;
+    const { avatarShape: r, flatStatus } = settings.store;
     const shaped = r !== "default";
+    // with a flat status the circle mask is switched off and the picture itself gets the shape, so a redraw by Discord cannot undo it
+    const flat = shaped && flatStatus
+        ? `[class*="wrapper_"][role="img"] > svg > foreignObject[mask] { mask: none !important; }
+[class*="wrapper_"][role="img"] > svg > foreignObject > * { border-radius: ${r} !important; overflow: hidden; }
+`
+        : "";
     // plain <img> avatars, and the rings drawn around profile pictures
     avatarSheet.set(shaped
-        ? `img[class*="avatar"], [class*="avatar"] > img { border-radius: ${r} !important; }
+        ? flat + `img[class*="avatar"], [class*="avatar"] > img { border-radius: ${r} !important; }
 :is([class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"], [class*="avatar_"][class*="clickable_"]), :is([class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"], [class*="avatar_"][class*="clickable_"])::before, :is([class*="avatarWrapper"], [class*="avatarHoverTarget"], [class*="avatarBorder"], [class*="avatarPositioner"], [class*="avatar_"][class*="clickable_"])::after { border-radius: ${r} !important; }`
         : "");
     applyMasks();
