@@ -162,12 +162,14 @@ html[data-sc-motion="on"][data-sc-popup="fade"] :is([role="menu"], [role="dialog
 html[data-sc-motion="off"] * { transition: none !important; animation: none !important; }
 
 /* ---------- avatars: hover ring in the status colour, following the avatar shape ---------- */
-[class*="wrapper_"][role="img"]:has(> svg > foreignObject[mask*="svg-mask-avatar"]) { transition: box-shadow .15s ease; border-radius: var(--sc-avatar-r, 50%); }
+[class*="wrapper_"][role="img"]:has(> svg > foreignObject) { transition: box-shadow .15s ease; border-radius: var(--sc-avatar-r, 50%); }
 [class*="wrapper_"][role="img"]:not([class*="clickable_"] > *):has(rect[mask*="status-online"]):hover { box-shadow: 0 0 0 2px #23a55a; }
 [class*="wrapper_"][role="img"]:not([class*="clickable_"] > *):has(rect[mask*="status-idle"]):hover { box-shadow: 0 0 0 2px #f0b232; }
 [class*="wrapper_"][role="img"]:not([class*="clickable_"] > *):has(rect[mask*="status-dnd"]):hover { box-shadow: 0 0 0 2px #f23f43; }
 [class*="wrapper_"][role="img"]:not([class*="clickable_"] > *):has(rect[mask*="status-offline"]):hover { box-shadow: 0 0 0 2px #80848e; }
 [class*="wrapper_"][role="img"]:not([class*="clickable_"] > *):has(rect[mask*="status-streaming"]):hover { box-shadow: 0 0 0 2px #593695; }
+
+[class*="wrapper_"][role="img"][style*="--sc-ring"]:not([class*="clickable_"] > *):hover { box-shadow: 0 0 0 2px var(--sc-ring); }
 
 /* the round hole Discord cuts in the profile banner around the avatar follows the avatar shape */
 [data-sc-bn] {

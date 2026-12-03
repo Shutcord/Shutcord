@@ -234,6 +234,7 @@ function addRemoveItem(menu: HTMLElement) {
 
 let menuObserver: MutationObserver | undefined;
 let editorObserver: MutationObserver | undefined;
+let maskObserver: MutationObserver | undefined;
 
 const EDITOR = '[class*="editingPanelEnabled_"]';
 
@@ -332,7 +333,9 @@ function userIdOf(el: Element): string | undefined {
 }
 
 function onOver(e: MouseEvent) {
-    const t = (e.target as Element | null)?.closest?.('li[class*="messageListItem"] :is([class*="avatar_"], [class*="username"])') as HTMLElement | null;
+    const target = e.target as Element | null;
+    const t = (target?.closest?.('[class*="wrapper_"][role="img"]')
+        ?? target?.closest?.('li[class*="messageListItem"] :is([class*="avatar_"], [class*="username"])')) as HTMLElement | null;
     if (!t) return;
     const id = userIdOf(t);
     if (!id) return;
@@ -722,6 +725,9 @@ export default definePlugin({
             }
         });
         editorObserver.observe(document.body, { childList: true, subtree: true });
+        // Discord redraws avatar masks (a status change, scrolling the member list): redo them before the next paint so the shape never flashes back
+        maskObserver = new MutationObserver(() => applyMasks());
+        maskObserver.observe(document.body, { childList: true, subtree: true });
         addEditorToggles(document);
         applyAll();
         questTimer = setInterval(applyQuests, 3000);
@@ -749,6 +755,8 @@ export default definePlugin({
         document.removeEventListener("mouseover", onPeek, true);
         document.removeEventListener("click", onEditClick, true);
         setPeek(null);
+        maskObserver?.disconnect();
+        maskObserver = undefined;
         editorObserver?.disconnect();
         editorObserver = undefined;
         document.querySelectorAll("[data-sc-editor-toggle]").forEach(e => e.remove());
