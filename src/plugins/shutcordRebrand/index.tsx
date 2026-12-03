@@ -178,6 +178,7 @@ function applyVars() {
     root.dataset.scMotion = s.animations ? "on" : "off";
     root.dataset.scFx = s.effects;
     root.dataset.scDots = s.editDots ? "on" : "off";
+    root.dataset.scDrawer = s.editorDrawer ? "on" : "off";
 }
 
 let removeBypass = false;
@@ -232,6 +233,27 @@ function addRemoveItem(menu: HTMLElement) {
 }
 
 let menuObserver: MutationObserver | undefined;
+let editorObserver: MutationObserver | undefined;
+
+const EDITOR = '[class*="editingPanelEnabled_"]';
+
+// the profile editor panel stays closed until this button opens it
+function addEditorToggle(layout: HTMLElement) {
+    if (layout.querySelector(":scope > [data-sc-editor-toggle]")) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.setAttribute("data-sc-editor-toggle", "");
+    button.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 7a1 1 0 0 1 1-1h8.2a3 3 0 0 1 5.6 0H19a1 1 0 1 1 0 2h-.2a3 3 0 0 1-5.6 0H5a1 1 0 0 1-1-1Zm0 10a1 1 0 0 1 1-1h.2a3 3 0 0 1 5.6 0H19a1 1 0 1 1 0 2h-8.2a3 3 0 0 1-5.6 0H5a1 1 0 0 1-1-1Z"/></svg><span>Customize</span>';
+    button.onclick = () => {
+        if (layout.hasAttribute("data-sc-editor")) layout.removeAttribute("data-sc-editor");
+        else layout.setAttribute("data-sc-editor", "open");
+    };
+    layout.append(button);
+}
+
+function addEditorToggles(root: ParentNode) {
+    root.querySelectorAll<HTMLElement>(EDITOR).forEach(addEditorToggle);
+}
 
 let peekTimer: ReturnType<typeof setTimeout> | undefined;
 let peekHeader: HTMLElement | null = null;
@@ -578,6 +600,12 @@ const settings = definePluginSettings({
         ],
         onChange: apply
     },
+    editorDrawer: {
+        type: OptionType.BOOLEAN,
+        description: "Profile editor panel as a closed side drawer you open with a button",
+        default: true,
+        onChange: apply
+    },
     editDots: {
         type: OptionType.BOOLEAN,
         description: "Three-dot edit buttons on your own profile avatar and banner instead of the pencil",
@@ -635,6 +663,18 @@ export default definePlugin({
             }
         });
         menuObserver.observe(document.body, { childList: true, subtree: true });
+        editorObserver = new MutationObserver(muts => {
+            if (!settings.store.editorDrawer) return;
+            for (const m of muts) {
+                for (const n of m.addedNodes) {
+                    if (!(n instanceof HTMLElement)) continue;
+                    if (n.matches(EDITOR)) addEditorToggle(n);
+                    else addEditorToggles(n);
+                }
+            }
+        });
+        editorObserver.observe(document.body, { childList: true, subtree: true });
+        addEditorToggles(document);
         applyAll();
         questTimer = setInterval(applyQuests, 3000);
         maskTimer = setInterval(() => { applyMasks(); applyBanners(); }, 600);
@@ -657,6 +697,10 @@ export default definePlugin({
         document.removeEventListener("mouseover", onPeek, true);
         document.removeEventListener("click", onEditClick, true);
         setPeek(null);
+        editorObserver?.disconnect();
+        editorObserver = undefined;
+        document.querySelectorAll("[data-sc-editor-toggle]").forEach(e => e.remove());
+        document.querySelectorAll(EDITOR).forEach(e => e.removeAttribute("data-sc-editor"));
         menuObserver?.disconnect();
         menuObserver = undefined;
         disableStyle(style);
@@ -686,5 +730,6 @@ export default definePlugin({
         delete d.scMotion;
         delete d.scFx;
         delete d.scDots;
+        delete d.scDrawer;
     }
 });
