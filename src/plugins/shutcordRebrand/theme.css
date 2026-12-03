@@ -274,6 +274,8 @@ html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"] :i
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] > * { box-sizing: border-box; max-width: 100%; }
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] :is([class*="scroller_"], [class*="content_"]) { padding-right: 16px !important; box-sizing: border-box; }
 
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] { position: relative; }
+
 /* Discord's own hide/show styles arrow, the Customize button replaces it */
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] [aria-label*="Styles" i] { display: none !important; }
 
@@ -283,8 +285,6 @@ html[data-sc-drawer="on"] [data-sc-editor-toggle] {
     align-items: center;
     justify-content: center;
     position: absolute;
-    top: 12px;
-    left: 85px;
     z-index: 6;
     width: 32px;
     height: 32px;
@@ -294,13 +294,12 @@ html[data-sc-drawer="on"] [data-sc-editor-toggle] {
     background: var(--sc-bg-3);
     color: var(--sc-text);
     cursor: pointer;
-    transition: left .4s var(--sc-ease, cubic-bezier(.2, .8, .2, 1)), top .4s ease, background-color .15s ease;
+    transition: background-color .15s ease;
 }
 html[data-sc-drawer="on"] [data-sc-editor-toggle]:hover { background: var(--sc-bg-4); }
 html[data-sc-drawer="on"] [data-sc-editor-toggle] .sc-ed-close,
 html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] .sc-ed-open { display: none; }
 html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] .sc-ed-close { display: block; }
-html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] { left: 198px; top: 9px; }
 html[data-sc-drawer="on"] [data-sc-editor-toggle]::after {
     content: attr(aria-label);
     position: absolute;

@@ -238,6 +238,27 @@ let editorObserver: MutationObserver | undefined;
 const EDITOR = '[class*="editingPanelEnabled_"]';
 
 // the profile editor panel stays closed until this button opens it
+// the button follows the card (closed) or the drawer (open), measured so it never depends on the slot width
+function placeToggle(layout: HTMLElement, button: HTMLElement) {
+    const open = layout.hasAttribute("data-sc-editor");
+    const target = layout.querySelector<HTMLElement>(open ? ":scope > aside" : ':scope > [class*="outer_"]');
+    if (!target) return;
+    const l = layout.getBoundingClientRect();
+    const r = target.getBoundingClientRect();
+    if (!r.width) return;
+    button.style.left = `${Math.round((open ? r.right : r.left) - l.left - 40)}px`;
+    button.style.top = `${Math.round(r.top - l.top + (open ? 9 : 12))}px`;
+}
+
+function followToggle(layout: HTMLElement, button: HTMLElement, ms: number) {
+    const until = performance.now() + ms;
+    const tick = () => {
+        placeToggle(layout, button);
+        if (performance.now() < until && button.isConnected) requestAnimationFrame(tick);
+    };
+    tick();
+}
+
 function addEditorToggle(layout: HTMLElement) {
     if (layout.querySelector(":scope > [data-sc-editor-toggle]")) return;
     const button = document.createElement("button");
@@ -250,8 +271,11 @@ function addEditorToggle(layout: HTMLElement) {
         if (open) layout.setAttribute("data-sc-editor", "open");
         else layout.removeAttribute("data-sc-editor");
         button.setAttribute("aria-label", open ? "Hide Styles" : "Show Styles");
+        followToggle(layout, button, 700);
     };
     layout.append(button);
+    followToggle(layout, button, 1500);
+    new ResizeObserver(() => placeToggle(layout, button)).observe(layout);
 }
 
 function addEditorToggles(root: ParentNode) {
