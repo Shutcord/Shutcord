@@ -281,6 +281,13 @@ html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] { position: relative; 
 /* Discord's own hide/show styles arrow, the Customize button replaces it */
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] [aria-label*="Styles" i]:not([data-sc-editor-toggle]) { display: none !important; }
 
+/* Discord pins the close button to the right edge of the whole layout; slide it together with the profile card */
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] [class*="modalHeaderButtons_"] {
+    transform: translateX(-121px);
+    transition: transform .4s var(--sc-ease, cubic-bezier(.2, .8, .2, 1));
+}
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"][data-sc-editor="open"] [class*="modalHeaderButtons_"] { transform: none; }
+
 [data-sc-editor-toggle] { display: none; }
 html[data-sc-drawer="on"] [data-sc-editor-toggle] {
     display: inline-flex;
