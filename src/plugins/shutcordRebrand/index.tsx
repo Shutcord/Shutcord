@@ -273,14 +273,14 @@ function placeClose(layout: HTMLElement) {
     if (!r?.width) return;
     const x = findClose(layout, r);
     if (!x) return;
-    const dx = Number(x.dataset.scDx ?? 0);
-    const dy = Number(x.dataset.scDy ?? 0);
+    // measure the button where it naturally sits (no transform, no transition), then move it in the same frame so nothing is seen jumping
+    x.style.transition = "none";
+    x.style.transform = "none";
     const b = x.getBoundingClientRect();
-    const nx = Math.round(r.right + 8 - (b.left - dx));
-    const ny = Math.round(r.top + 12 - (b.top - dy));
-    x.dataset.scDx = String(nx);
-    x.dataset.scDy = String(ny);
+    const nx = Math.round(r.right - b.width - 12 - b.left);
+    const ny = Math.round(r.top + 12 - b.top);
     x.style.transform = `translate(${nx}px, ${ny}px)`;
+    x.dataset.scDx = String(nx);
 }
 
 function placeToggle(layout: HTMLElement, button: HTMLElement) {
@@ -812,8 +812,8 @@ export default definePlugin({
         editorToggles.clear();
         document.querySelectorAll<HTMLElement>("[data-sc-dx]").forEach(e => {
             e.style.transform = "";
+            e.style.transition = "";
             delete e.dataset.scDx;
-            delete e.dataset.scDy;
         });
         closeButtons.clear();
         document.querySelectorAll(EDITOR).forEach(e => e.removeAttribute("data-sc-editor"));
