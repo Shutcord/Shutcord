@@ -383,27 +383,32 @@ function applyMasks() {
 
     document.querySelectorAll("mask").forEach(mask => {
         const id = mask.id || "";
-        const isStatusAvatar = /^svg-mask-avatar(-decoration)?-status/.test(id);
+        // newer avatars use random ids (_r_66_): a white circle with a black rectangle cut out for the status dot
+        const first = mask.firstElementChild;
+        const isNewStatus = /^_r_/.test(id) && first?.tagName === "circle" && first.getAttribute("fill") === "white"
+            && first.getAttribute("cx") === first.getAttribute("r") && !!mask.querySelector('rect[color="black"]');
+        const isStatusAvatar = isNewStatus || /^svg-mask-avatar(-decoration)?-status/.test(id);
         const isPlain = /^svg-mask-(avatar-default|squircle)$/.test(id) || /^svg-mask-avatar-(voice|call|stage|decoration)/.test(id);
         if (!isStatusAvatar && !isPlain) return;
 
         const mine = mask.querySelector("[data-sc]");
         const white = mask.querySelector('[fill="white"]:not([data-sc]), [fill="#fff"]:not([data-sc]), [fill="#ffffff"]:not([data-sc])');
         const blacks = flatStatus && isStatusAvatar
-            ? mask.querySelectorAll('[fill="black"], [fill="#000"], [fill="#000000"]')
+            ? mask.querySelectorAll('[fill="black"], [fill="#000"], [fill="#000000"], rect[color="black"]')
             : [];
         if (r != null && white) {
             // fresh from Discord: remember it, then draw our shape
             originalMasks.set(mask, mask.innerHTML);
+            const size = white.tagName === "circle" ? parseFloat(white.getAttribute("r") ?? "0.5") * 2 : 1;
             const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
             rect.setAttribute("data-sc", "");
             rect.setAttribute("fill", "white");
             rect.setAttribute("x", "0");
             rect.setAttribute("y", "0");
-            rect.setAttribute("width", "1");
-            rect.setAttribute("height", "1");
-            rect.setAttribute("rx", String(r));
-            rect.setAttribute("ry", String(r));
+            rect.setAttribute("width", String(size));
+            rect.setAttribute("height", String(size));
+            rect.setAttribute("rx", String(r * size));
+            rect.setAttribute("ry", String(r * size));
             white.replaceWith(rect);
         } else if (!mine && blacks.length && !originalMasks.has(mask)) {
             originalMasks.set(mask, mask.innerHTML);
