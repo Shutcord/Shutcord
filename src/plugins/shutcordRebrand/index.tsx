@@ -267,24 +267,17 @@ function findClose(layout: HTMLElement, card: DOMRect) {
     return best;
 }
 
-function placeClose(layout: HTMLElement) {
+// the close button is only marked here; CSS places it, so there is no measuring loop that could make it shake
+function markClose(layout: HTMLElement) {
     const outer = layout.querySelector<HTMLElement>(':scope > [class*="outer_"]');
     const r = outer?.getBoundingClientRect();
     if (!r?.width) return;
     const x = findClose(layout, r);
-    if (!x) return;
-    // measure the button where it naturally sits (no transform, no transition), then move it in the same frame so nothing is seen jumping
-    x.style.transition = "none";
-    x.style.transform = "none";
-    const b = x.getBoundingClientRect();
-    const nx = Math.round(r.right - b.width - 12 - b.left);
-    const ny = Math.round(r.top + 12 - b.top);
-    x.style.transform = `translate(${nx}px, ${ny}px)`;
-    x.dataset.scDx = String(nx);
+    x?.setAttribute("data-sc-close", "");
 }
 
 function placeToggle(layout: HTMLElement, button: HTMLElement) {
-    placeClose(layout);
+    markClose(layout);
     const open = layout.hasAttribute("data-sc-editor");
     const target = layout.querySelector<HTMLElement>(open ? ":scope > aside" : ':scope > [class*="outer_"]');
     const r = target?.getBoundingClientRect();
@@ -810,11 +803,7 @@ export default definePlugin({
         editorObserver = undefined;
         document.querySelectorAll("[data-sc-editor-toggle]").forEach(e => e.remove());
         editorToggles.clear();
-        document.querySelectorAll<HTMLElement>("[data-sc-dx]").forEach(e => {
-            e.style.transform = "";
-            e.style.transition = "";
-            delete e.dataset.scDx;
-        });
+        document.querySelectorAll("[data-sc-close]").forEach(e => e.removeAttribute("data-sc-close"));
         closeButtons.clear();
         document.querySelectorAll(EDITOR).forEach(e => e.removeAttribute("data-sc-editor"));
         menuObserver?.disconnect();
