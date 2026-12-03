@@ -18,6 +18,7 @@
 
 import gitHash from "~git-hash";
 
+import { shutDialog } from "./dialog";
 import { Logger } from "./Logger";
 import { relaunch } from "./native";
 import { IpcRes } from "./types";
@@ -74,8 +75,8 @@ export async function maybePromptToUpdate(confirmMessage: string, checkForDev = 
     try {
         const isOutdated = await checkForUpdates();
         if (isOutdated) {
-            const wantsUpdate = confirm(confirmMessage);
-            if (wantsUpdate && isNewer) return alert("Your local copy has more recent commits. Please stash or reset them.");
+            const wantsUpdate = await shutDialog({ title: "Update available", body: confirmMessage, confirmText: "Update now", cancelText: "Not now" });
+            if (wantsUpdate && isNewer) return void shutDialog({ title: "Cannot update", body: "Your local copy has more recent commits. Please stash or reset them.", cancelText: null });
             if (wantsUpdate) {
                 await update();
                 relaunch();
@@ -83,6 +84,6 @@ export async function maybePromptToUpdate(confirmMessage: string, checkForDev = 
         }
     } catch (err) {
         UpdateLogger.error(err);
-        alert("That also failed :( Try updating or re-installing with the installer!");
+        shutDialog({ title: "Update failed", body: "Try updating again, or re-install with the installer.", cancelText: null });
     }
 }

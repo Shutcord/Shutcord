@@ -243,7 +243,40 @@ const EDITOR = '[class*="editingPanelEnabled_"]';
 // and is placed from the measured card (closed) or drawer (open).
 const editorToggles = new Map<HTMLElement, HTMLElement>();
 
+// Discord's own close button, found next to the editor layout and moved beside the card like the styles button
+const closeButtons = new Map<HTMLElement, HTMLElement | null>();
+
+function findClose(layout: HTMLElement) {
+    const known = closeButtons.get(layout);
+    if (known?.isConnected) return known;
+    let el: HTMLElement | null = layout.parentElement;
+    for (let i = 0; i < 10 && el; i++, el = el.parentElement) {
+        const hit = [...el.querySelectorAll<HTMLElement>('[aria-label="Close" i], [class*="closeButton"]')].find(c => !layout.contains(c));
+        if (hit) {
+            closeButtons.set(layout, hit);
+            return hit;
+        }
+    }
+    return null;
+}
+
+function placeClose(layout: HTMLElement) {
+    const outer = layout.querySelector<HTMLElement>(':scope > [class*="outer_"]');
+    const x = findClose(layout);
+    const r = outer?.getBoundingClientRect();
+    if (!x || !r?.width) return;
+    const dx = Number(x.dataset.scDx ?? 0);
+    const dy = Number(x.dataset.scDy ?? 0);
+    const b = x.getBoundingClientRect();
+    const nx = Math.round(r.right + 8 - (b.left - dx));
+    const ny = Math.round(r.top + 12 - (b.top - dy));
+    x.dataset.scDx = String(nx);
+    x.dataset.scDy = String(ny);
+    x.style.transform = `translate(${nx}px, ${ny}px)`;
+}
+
 function placeToggle(layout: HTMLElement, button: HTMLElement) {
+    placeClose(layout);
     const open = layout.hasAttribute("data-sc-editor");
     const target = layout.querySelector<HTMLElement>(open ? ":scope > aside" : ':scope > [class*="outer_"]');
     const r = target?.getBoundingClientRect();
@@ -769,6 +802,12 @@ export default definePlugin({
         editorObserver = undefined;
         document.querySelectorAll("[data-sc-editor-toggle]").forEach(e => e.remove());
         editorToggles.clear();
+        document.querySelectorAll<HTMLElement>("[data-sc-dx]").forEach(e => {
+            e.style.transform = "";
+            delete e.dataset.scDx;
+            delete e.dataset.scDy;
+        });
+        closeButtons.clear();
         document.querySelectorAll(EDITOR).forEach(e => e.removeAttribute("data-sc-editor"));
         menuObserver?.disconnect();
         menuObserver = undefined;
