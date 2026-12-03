@@ -243,10 +243,13 @@ function addEditorToggle(layout: HTMLElement) {
     const button = document.createElement("button");
     button.type = "button";
     button.setAttribute("data-sc-editor-toggle", "");
-    button.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 7a1 1 0 0 1 1-1h8.2a3 3 0 0 1 5.6 0H19a1 1 0 1 1 0 2h-.2a3 3 0 0 1-5.6 0H5a1 1 0 0 1-1-1Zm0 10a1 1 0 0 1 1-1h.2a3 3 0 0 1 5.6 0H19a1 1 0 1 1 0 2h-8.2a3 3 0 0 1-5.6 0H5a1 1 0 0 1-1-1Z"/></svg><span>Customize</span>';
+    button.innerHTML = '<svg class="sc-ed-open" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 14c-1.66 0-3 1.34-3 3 0 1.31-1.16 2-2 2 .92 1.22 2.49 2 4 2 2.21 0 4-1.79 4-4 0-1.66-1.34-3-3-3Zm13.71-9.37-1.34-1.34a1 1 0 0 0-1.41 0L9 12.25 11.75 15l8.96-8.96a1 1 0 0 0 0-1.41Z"/></svg><svg class="sc-ed-close" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 7a1 1 0 0 1 1-1h8.2a3 3 0 0 1 5.6 0H19a1 1 0 1 1 0 2h-.2a3 3 0 0 1-5.6 0H5a1 1 0 0 1-1-1Zm0 10a1 1 0 0 1 1-1h.2a3 3 0 0 1 5.6 0H19a1 1 0 1 1 0 2h-8.2a3 3 0 0 1-5.6 0H5a1 1 0 0 1-1-1Z"/></svg>';
+    button.setAttribute("aria-label", "Show Styles");
     button.onclick = () => {
-        if (layout.hasAttribute("data-sc-editor")) layout.removeAttribute("data-sc-editor");
-        else layout.setAttribute("data-sc-editor", "open");
+        const open = !layout.hasAttribute("data-sc-editor");
+        if (open) layout.setAttribute("data-sc-editor", "open");
+        else layout.removeAttribute("data-sc-editor");
+        button.setAttribute("aria-label", open ? "Hide Styles" : "Show Styles");
     };
     layout.append(button);
 }
