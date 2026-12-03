@@ -243,9 +243,10 @@ html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > aside[class*="editin
     bottom: 0;
     left: 0;
     height: auto !important;
-    width: 230px !important;
-    min-width: 230px !important;
-    max-width: 230px !important;
+    width: 242px !important;
+    min-width: 242px !important;
+    max-width: 242px !important;
+    box-sizing: border-box !important;
     background: var(--sc-bg-2) !important;
     border: 1px solid var(--sc-line);
     border-radius: 16px !important;
@@ -270,6 +271,9 @@ html[data-sc-drawer="on"] [class*="editingPanelEnabled_"][data-sc-editor="open"]
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"],
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"] :is([class*="inner_"], [class*="backgroundImage_"], [class*="scrim_"]) { border-radius: 16px !important; }
 
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] > * { box-sizing: border-box; max-width: 100%; }
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] :is([class*="scroller_"], [class*="content_"]) { padding-right: 16px !important; box-sizing: border-box; }
+
 /* Discord's own hide/show styles arrow, the Customize button replaces it */
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] [aria-label*="Styles" i] { display: none !important; }
 
@@ -278,29 +282,44 @@ html[data-sc-drawer="on"] [data-sc-editor-toggle] {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
     position: absolute;
     top: 12px;
-    left: 6px;
+    left: 85px;
     z-index: 6;
+    width: 32px;
     height: 32px;
-    min-width: 32px;
-    padding: 0 12px;
+    padding: 0;
     border: 1px solid var(--sc-line-strong);
     border-radius: 10px;
     background: var(--sc-bg-3);
     color: var(--sc-text);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
     cursor: pointer;
-    transition: left .4s var(--sc-ease, cubic-bezier(.2, .8, .2, 1)), background-color .15s ease;
+    transition: left .4s var(--sc-ease, cubic-bezier(.2, .8, .2, 1)), top .4s ease, background-color .15s ease;
 }
 html[data-sc-drawer="on"] [data-sc-editor-toggle]:hover { background: var(--sc-bg-4); }
-html[data-sc-drawer="on"] [data-sc-editor-toggle] svg { transition: transform .4s var(--sc-ease, ease); }
-html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] { left: 190px; top: 9px; padding: 0; }
-html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] span { display: none; }
-html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] svg { transform: rotate(180deg); }
+html[data-sc-drawer="on"] [data-sc-editor-toggle] .sc-ed-close,
+html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] .sc-ed-open { display: none; }
+html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] .sc-ed-close { display: block; }
+html[data-sc-drawer="on"] [data-sc-editor="open"] > [data-sc-editor-toggle] { left: 198px; top: 9px; }
+html[data-sc-drawer="on"] [data-sc-editor-toggle]::after {
+    content: attr(aria-label);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    transform: translateX(-50%);
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--sc-bg-4);
+    border: 1px solid var(--sc-line);
+    color: var(--sc-text);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .12s ease;
+}
+html[data-sc-drawer="on"] [data-sc-editor-toggle]:hover::after { opacity: 1; }
 
 /* ---------- quests: hidden unless one is running (the plugin sets the class) ---------- */
 html.sc-quests-idle [class*="sidebar_"] [class*="quest" i] { display: none !important; }
