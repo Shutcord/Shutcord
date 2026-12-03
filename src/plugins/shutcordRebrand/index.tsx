@@ -243,41 +243,7 @@ const EDITOR = '[class*="editingPanelEnabled_"]';
 // and is placed from the measured card (closed) or drawer (open).
 const editorToggles = new Map<HTMLElement, HTMLElement>();
 
-// Discord's profile close button (a real <button>, the window buttons in the title bar are <div>s) is moved beside the card, mirroring the styles button
-const closeButtons = new Map<HTMLElement, HTMLElement>();
-
-function findClose(layout: HTMLElement, card: DOMRect) {
-    const outer = layout.querySelector<HTMLElement>(':scope > [class*="outer_"]');
-    const known = closeButtons.get(layout);
-    if (known?.isConnected) return known;
-    let best: HTMLElement | undefined;
-    let bestDist = Infinity;
-    document.querySelectorAll<HTMLElement>('button[aria-label="Close" i]').forEach(b => {
-        // the button sits next to the card, inside the editor layout but not inside the card itself
-        if (outer?.contains(b) || b.closest("[data-sc-editor-toggle]")) return;
-        const r = b.getBoundingClientRect();
-        if (!r.width) return;
-        const dist = Math.hypot(r.left - card.right, r.top - card.top);
-        if (dist < bestDist && dist < 600) {
-            best = b;
-            bestDist = dist;
-        }
-    });
-    if (best) closeButtons.set(layout, best);
-    return best;
-}
-
-// the close button is only marked here; CSS places it, so there is no measuring loop that could make it shake
-function markClose(layout: HTMLElement) {
-    const outer = layout.querySelector<HTMLElement>(':scope > [class*="outer_"]');
-    const r = outer?.getBoundingClientRect();
-    if (!r?.width) return;
-    const x = findClose(layout, r);
-    x?.setAttribute("data-sc-close", "");
-}
-
 function placeToggle(layout: HTMLElement, button: HTMLElement) {
-    markClose(layout);
     const open = layout.hasAttribute("data-sc-editor");
     const target = layout.querySelector<HTMLElement>(open ? ":scope > aside" : ':scope > [class*="outer_"]');
     const r = target?.getBoundingClientRect();
@@ -803,8 +769,6 @@ export default definePlugin({
         editorObserver = undefined;
         document.querySelectorAll("[data-sc-editor-toggle]").forEach(e => e.remove());
         editorToggles.clear();
-        document.querySelectorAll("[data-sc-close]").forEach(e => e.removeAttribute("data-sc-close"));
-        closeButtons.clear();
         document.querySelectorAll(EDITOR).forEach(e => e.removeAttribute("data-sc-editor"));
         menuObserver?.disconnect();
         menuObserver = undefined;

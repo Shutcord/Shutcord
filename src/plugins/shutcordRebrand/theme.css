@@ -281,20 +281,6 @@ html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] { position: relative; 
 /* Discord's own hide/show styles arrow, the Customize button replaces it */
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] [aria-label*="Styles" i]:not([data-sc-editor-toggle]) { display: none !important; }
 
-/* Discord's own close button, placed in the card's top-right corner and carried along with the card */
-html[data-sc-drawer="on"] [data-sc-close] {
-    position: absolute !important;
-    top: 12px !important;
-    right: 12px !important;
-    left: auto !important;
-    bottom: auto !important;
-    margin: 0 !important;
-    z-index: 7;
-    transform: translateX(-121px);
-    transition: transform .4s var(--sc-ease, cubic-bezier(.2, .8, .2, 1));
-}
-html[data-sc-drawer="on"] [data-sc-editor="open"] [data-sc-close] { transform: none; }
-
 [data-sc-editor-toggle] { display: none; }
 html[data-sc-drawer="on"] [data-sc-editor-toggle] {
     display: inline-flex;
