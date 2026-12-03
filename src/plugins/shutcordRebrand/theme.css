@@ -234,6 +234,27 @@ html[data-sc-dots="on"] [class*="editButton_"]:focus-within { opacity: 1; }
 [data-sc-peek] [class*="banner_"][class*="fill_"] { -webkit-mask-image: none !important; mask-image: none !important; }
 [data-sc-peek] [class*="avatar_"][class*="clickable_"] { opacity: .2; transform: translateY(8px) scale(.96); }
 
+/* ---------- profile editor: the side panel opens on the left and the profile slides over to the right ---------- */
+@keyframes sc-panel-in { from { width: 0; max-width: 0; opacity: 0; transform: translateX(-36px); } to { width: 242px; max-width: 242px; opacity: 1; transform: none; } }
+@keyframes sc-profile-in { from { opacity: .6; transform: translateX(-18px); } to { opacity: 1; transform: none; } }
+
+[class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] {
+    background: var(--sc-bg-2) !important;
+    border-right: 1px solid var(--sc-line);
+    box-shadow: 10px 0 28px rgba(0, 0, 0, .35);
+    overflow: hidden;
+    z-index: 2;
+}
+[class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] :is(h1, h2, h3, [class*="title"], [class*="header"]) { color: var(--sc-text); }
+
+html[data-sc-motion="on"] [class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] {
+    transition: width .35s var(--sc-ease, ease), max-width .35s var(--sc-ease, ease), opacity .25s ease;
+    animation: sc-panel-in .45s var(--sc-ease, cubic-bezier(.2, .8, .2, 1)) backwards;
+}
+html[data-sc-motion="on"] [class*="editingPanelEnabled_"] > [class*="outer_"] {
+    animation: sc-profile-in .45s var(--sc-ease, cubic-bezier(.2, .8, .2, 1)) backwards;
+}
+
 /* ---------- quests: hidden unless one is running (the plugin sets the class) ---------- */
 html.sc-quests-idle [class*="sidebar_"] [class*="quest" i] { display: none !important; }
 
