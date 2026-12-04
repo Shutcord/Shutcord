@@ -178,8 +178,8 @@ html[data-sc-motion="off"] * { transition: none !important; animation: none !imp
 [class*="wrapper_"][role="img"][data-sc-status]::after {
     content: "";
     position: absolute;
-    right: -7%;
-    bottom: -7%;
+    right: -8%;
+    bottom: -8%;
     width: clamp(10px, 32%, 24px);
     aspect-ratio: 1;
     background: var(--sc-st, #23a55a);

@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
+import * as DataStore from "@api/DataStore";
 import { accountFetch, errorText } from "@api/ShutcordAccount";
 import { openShutModal } from "@utils/dialog";
 import { UserStore } from "@webpack/common";
@@ -25,12 +26,32 @@ const CSS = `
 .sc-st-label { margin-top: 16px; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--sc-text-faint, #71717a); }
 .sc-st-ic { display: grid; place-items: center; width: 40px; height: 40px; padding: 0 !important; border: 1px solid var(--sc-line, rgba(255,255,255,.08)) !important; border-radius: 12px !important; background: transparent; color: var(--sc-text-dim, #a1a1aa); }
 .sc-st-ic[data-on] { border-color: var(--sc-st, #8ea2ff) !important; color: var(--sc-st, #8ea2ff); background: rgba(255, 255, 255, .05); }
-.sc-st-color { width: 48px; height: 40px; padding: 2px; border: 1px solid var(--sc-line, rgba(255,255,255,.08)); border-radius: 10px; background: transparent; cursor: pointer; }
+.sc-st-sw { width: 28px; height: 28px; padding: 0 !important; border: 2px solid transparent !important; border-radius: 9px !important; cursor: pointer; transition: transform .12s ease; }
+.sc-st-sw:hover { transform: scale(1.1); }
+.sc-st-sw[data-on] { border-color: var(--sc-text, #e4e4e7) !important; }
+.sc-st-pick { display: grid; place-items: center; width: 28px; height: 28px; padding: 0 !important; border: 1px dashed var(--sc-line-strong, rgba(255,255,255,.2)) !important; border-radius: 9px !important; background: transparent; color: var(--sc-text-dim, #a1a1aa); }
+.sc-st-pick[data-on] { border-style: solid !important; border-color: var(--sc-text, #e4e4e7) !important; color: var(--sc-text, #e4e4e7); }
+.sc-st-hex { margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--sc-text-faint, #71717a); }
 .sc-st-name { flex: 1; height: 40px; padding: 0 12px; border: 1px solid var(--sc-line, rgba(255,255,255,.08)); border-radius: 10px; background: rgba(255, 255, 255, .04); color: var(--sc-text, #e4e4e7); font: inherit; font-size: 14px; }
 .sc-st-name:focus { outline: 2px solid var(--sc-accent, #8ea2ff); outline-offset: -1px; }
 .sc-st-preview { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px; border-radius: 12px; background: rgba(255, 255, 255, .04); font-size: 14px; font-weight: 600; }
 .sc-st-error { margin-top: 12px; font-size: 13px; color: #f23f43; }
 `;
+
+const LAST_KEY = "Shutcord_lastCustomStatus";
+
+/** The custom status you used last, so it can be switched back on in one press */
+export const lastCustomStatus = () => DataStore.get<ShutcordStatus>(LAST_KEY);
+
+/** Saves your custom status to the Shutcord server (or removes it with null) and shows it right away */
+export async function saveCustomStatus(me: string, status: ShutcordStatus | null) {
+    await accountFetch("/me/status", { method: "PUT", body: JSON.stringify(status ? { color: status.color, icon: status.icon, name: status.name ?? "" } : {}) });
+    setOwnStatus(me, status);
+    if (status) await DataStore.set(LAST_KEY, status);
+}
+
+const PRESETS = ["#8ea2ff", "#34d399", "#f472b6", "#fbbf24", "#f87171", "#22d3ee", "#a78bfa", "#e4e4e7"];
+const PALETTE = svg("<path fill='currentColor' d='M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A3.7 3.7 0 0 0 21 8.7C21 5.4 17 3 12 3zM7.5 12a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z'/>", 18);
 
 /** The editor for your custom status: icon, colour and name. Saves to the Shutcord server so everyone running Shutcord sees it */
 export function openStatusEditor(onSaved: () => void) {
@@ -49,21 +70,32 @@ export function openStatusEditor(onSaved: () => void) {
 
         box.innerHTML = `<h2>Custom status</h2><p>Replaces your status dot with your own icon and colour for everyone running Shutcord.</p>
 <div class="sc-st-label">Icon</div><div class="sc-st-row" data-r="icons"></div>
-<div class="sc-st-label">Colour and name</div><div class="sc-st-row"><input class="sc-st-color" type="color"><input class="sc-st-name" maxlength="24" placeholder="Status name (up to 24 characters)"></div>
+<div class="sc-st-label">Colour</div><div class="sc-st-row" data-r="colours"><input data-r="native" type="color" style="position:absolute;width:0;height:0;opacity:0;pointer-events:none" tabindex="-1"><span class="sc-st-hex" data-r="hex"></span></div>
+<div class="sc-st-label">Name</div><div class="sc-st-row"><input class="sc-st-name" maxlength="24" placeholder="Status name (up to 24 characters)"></div>
 <div class="sc-st-preview" data-r="preview"></div>
 <div class="sc-st-error" data-r="error" hidden></div>
 <div class="sc-dialog-actions"><button type="button" class="sc-dialog-cancel" data-r="remove">Remove</button><button type="button" class="sc-dialog-cancel" data-r="cancel">Cancel</button><button type="button" class="sc-dialog-ok" data-r="save">Save</button></div>`;
 
         const $ = (k: string) => box.querySelector<HTMLElement>(`[data-r="${k}"]`)!;
-        const color = box.querySelector<HTMLInputElement>(".sc-st-color")!;
+        const native = box.querySelector<HTMLInputElement>('[data-r="native"]')!;
         const name = box.querySelector<HTMLInputElement>(".sc-st-name")!;
-        color.value = state.color;
+        native.value = state.color;
         name.value = state.name ?? "";
         $("remove").hidden = !start;
 
         const paint = () => {
             box.style.setProperty("--sc-st", state.color);
             $("preview").innerHTML = `<span style="display:inline-flex;color:${state.color}">${iconSvg(state.icon, 22)}</span><span>${(state.name || "No name").replace(/</g, "&lt;")}</span>`;
+            $("hex").textContent = state.color;
+            $("colours").querySelectorAll<HTMLElement>("[data-c]").forEach(b => {
+                const on = b.dataset.c === state.color.toLowerCase();
+                if (on) b.setAttribute("data-on", "");
+                else b.removeAttribute("data-on");
+            });
+            const custom = $("colours").querySelector<HTMLElement>(".sc-st-pick")!;
+            if (PRESETS.includes(state.color.toLowerCase())) custom.removeAttribute("data-on");
+            else custom.setAttribute("data-on", "");
+            custom.style.color = PRESETS.includes(state.color.toLowerCase()) ? "" : state.color;
             $("icons").querySelectorAll<HTMLElement>("button").forEach(b => {
                 if (b.dataset.k === state.icon) b.setAttribute("data-on", "");
                 else b.removeAttribute("data-on");
@@ -80,40 +112,44 @@ export function openStatusEditor(onSaved: () => void) {
             b.onclick = () => { state.icon = key; paint(); };
             $("icons").append(b);
         }
-        color.oninput = () => { state.color = color.value; paint(); };
+        for (const c of PRESETS) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "sc-st-sw";
+            b.dataset.c = c;
+            b.style.background = c;
+            b.onclick = () => { state.color = c; native.value = c; paint(); };
+            $("hex").before(b);
+        }
+        const pick = document.createElement("button");
+        pick.type = "button";
+        pick.className = "sc-st-pick";
+        pick.title = "Pick any colour";
+        pick.innerHTML = PALETTE;
+        pick.onclick = () => { try { native.showPicker(); } catch { native.click(); } };
+        $("hex").before(pick);
+        native.oninput = () => { state.color = native.value; paint(); };
         name.oninput = () => { state.name = name.value; paint(); };
         paint();
 
-        const send = async (body: object) => {
+        const run = async (status: ShutcordStatus | null) => {
             const buttons = box.querySelectorAll<HTMLButtonElement>(".sc-dialog-actions button");
             buttons.forEach(b => (b.disabled = true));
             $("error").hidden = true;
             try {
-                await accountFetch("/me/status", { method: "PUT", body: JSON.stringify(body) });
-                return true;
+                await saveCustomStatus(me, status);
+                onSaved();
+                close();
             } catch (e) {
                 $("error").textContent = errorText(e);
                 $("error").hidden = false;
-                return false;
-            } finally {
                 buttons.forEach(b => (b.disabled = false));
             }
         };
 
         $("cancel").onclick = close;
-        $("save").onclick = async () => {
-            const body = { color: state.color, icon: state.icon, name: (state.name ?? "").trim() };
-            if (!await send(body)) return;
-            setOwnStatus(me, { color: body.color, icon: body.icon, name: body.name || undefined });
-            onSaved();
-            close();
-        };
-        $("remove").onclick = async () => {
-            if (!await send({})) return;
-            setOwnStatus(me, null);
-            onSaved();
-            close();
-        };
+        $("save").onclick = () => run({ color: state.color, icon: state.icon, name: (state.name ?? "").trim() || undefined });
+        $("remove").onclick = () => run(null);
         name.focus();
     });
 }
