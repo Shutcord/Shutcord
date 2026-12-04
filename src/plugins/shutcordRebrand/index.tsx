@@ -441,7 +441,7 @@ function applyAvatars() {
     // a flat status dot would otherwise sit on top of the picture: nudge it out past the corner (percent = of the avatar's svg box)
     const nudge = flatStatus
         ? `[class*="wrapper_"][role="img"] > svg { overflow: visible; }
-[class*="wrapper_"][role="img"] svg rect[mask] { transform: translate(6%, 6%); }
+[class*="wrapper_"][role="img"] svg rect[mask] { transform: translate(10%, 10%); }
 `
         : "";
     // plain <img> avatars, and the rings drawn around profile pictures
