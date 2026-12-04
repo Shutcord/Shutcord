@@ -16,7 +16,9 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { Heading } from "@components/Heading";
 import { definePluginSettings } from "@api/Settings";
+import { ColorField } from "@utils/ColorField";
 import { Devs } from "@utils/constants";
 import { Corner, createPill, placePill } from "@utils/sheet";
 import definePlugin, { OptionType } from "@utils/types";
@@ -131,6 +133,18 @@ function layout() {
     draw();
 }
 
+const DEFAULTS = { textColor: "#e4e4e7", bgColor: "#18181b", borderColor: "#ffffff1a" } as const;
+
+function ClockColor({ name, label, alpha }: { name: keyof typeof DEFAULTS; label: string; alpha?: boolean; }) {
+    const value = settings.use([name])[name] || DEFAULTS[name];
+    return (
+        <section style={{ marginBottom: 12 }}>
+            <Heading>{label}</Heading>
+            <ColorField value={value} alpha={alpha} onChange={v => { settings.store[name] = v; layout(); }} />
+        </section>
+    );
+}
+
 const settings = definePluginSettings({
     corner: {
         type: OptionType.SELECT,
@@ -173,8 +187,14 @@ const settings = definePluginSettings({
         stickToMarkers: false,
         onChange: layout
     },
-    textColor: { type: OptionType.STRING, description: "Text colour (hex)", default: "#e4e4e7", onChange: layout },
-    bgColor: { type: OptionType.STRING, description: "Background colour (hex)", default: "#18181b", onChange: layout },
+    textColor: {
+        type: OptionType.COMPONENT,
+        component: () => <ClockColor name="textColor" label="Text colour" />
+    },
+    bgColor: {
+        type: OptionType.COMPONENT,
+        component: () => <ClockColor name="bgColor" label="Background colour" />
+    },
     bgOpacity: {
         type: OptionType.SLIDER,
         description: "Background opacity in percent",
@@ -183,7 +203,10 @@ const settings = definePluginSettings({
         stickToMarkers: false,
         onChange: layout
     },
-    borderColor: { type: OptionType.STRING, description: "Border colour (hex, 8 digits for transparency)", default: "#ffffff1a", onChange: layout },
+    borderColor: {
+        type: OptionType.COMPONENT,
+        component: () => <ClockColor name="borderColor" label="Border colour" alpha />
+    },
     borderWidth: {
         type: OptionType.SLIDER,
         description: "Border thickness",
