@@ -28,10 +28,10 @@ import { createAndAppendStyle } from "@utils/css";
 import { createSheet } from "@utils/sheet";
 import definePlugin, { OptionType } from "@utils/types";
 import { findByPropsLazy, findStoreLazy } from "@webpack";
-import { ColorPicker, PresenceStore, UserSettingsActionCreators, UserStore } from "@webpack/common";
+import { ColorPicker, PresenceStore, showToast, UserSettingsActionCreators, UserStore } from "@webpack/common";
 
 import { getShutcordStatus, hasShutcordStatuses } from "../shutcordProfiles";
-import { openStatusEditor } from "./statusEditor";
+import { lastCustomStatus, openStatusEditor, saveCustomStatus } from "./statusEditor";
 import style from "./theme.css?managed";
 
 const MARK = "https://raw.githubusercontent.com/Shutcord/Shutcord/main/assets/icon-mark-128.png";
@@ -234,7 +234,8 @@ function addRemoveItem(menu: HTMLElement) {
     decoration.after(item);
 }
 
-// "Custom Status" in Discord's status menus: a copy of a neighbouring row with our own icon and label
+// "Custom Status" in Discord's status menus: a copy of a neighbouring row with our own icon and label.
+// Pressing it switches your custom status on (the last one you used) or off; the Edit button opens the editor.
 function addCustomStatusItem(menu: HTMLElement) {
     if (menu.querySelector("[data-sc-cstatus]")) return;
     const items = menuItems(menu);
@@ -244,31 +245,54 @@ function addCustomStatusItem(menu: HTMLElement) {
     // the status list itself, or the account menu that holds the status row
     const model = online && invisible ? online : badges;
     if (!model) return;
+    const me = UserStore.getCurrentUser()?.id as string | undefined;
+    if (!me) return;
+    const active = getShutcordStatus(me);
 
     const item = model.cloneNode(true) as HTMLElement;
     item.removeAttribute("id");
     item.removeAttribute("aria-haspopup");
-    item.removeAttribute("aria-checked");
+    item.setAttribute("aria-checked", active ? "true" : "false");
     item.setAttribute("data-sc-cstatus", "");
     const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
     let labelled = false;
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         if (!n.nodeValue?.trim()) continue;
-        n.nodeValue = labelled ? "" : "Custom Status";
+        n.nodeValue = labelled ? "" : active?.name ? `Custom Status: ${active.name}` : "Custom Status";
         labelled = true;
     }
     const icon = item.querySelector<SVGElement | HTMLElement>("svg, [class*=\"status\"]");
     if (icon) {
         const star = document.createElement("span");
-        star.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l3.1 6.9 7.4.8-5.5 5 1.6 7.3L12 18.2 5.4 22l1.6-7.3-5.5-5 7.4-.8z"/></svg>';
-        star.style.cssText = "display:inline-flex;margin:0 2px";
+        star.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" d="M12 3.4l2.5 5.4 5.7.7-4.2 3.9 1.1 5.7L12 16.3 6.9 19.1 8 13.4 3.8 9.5l5.7-.7z"/></svg>';
+        star.style.cssText = `display:inline-flex;margin:0 2px;color:${active?.color ?? "inherit"}`;
         icon.replaceWith(star);
     }
-    item.addEventListener("click", e => {
+    const edit = document.createElement("span");
+    edit.textContent = active ? "\u2713 Edit" : "Set up";
+    edit.style.cssText = "margin-left:auto;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:600;background:rgba(255,255,255,.08)";
+    item.append(edit);
+
+    const closeMenu = () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true }));
+    item.addEventListener("click", async e => {
         e.preventDefault();
         e.stopPropagation();
-        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true }));
-        setTimeout(() => openStatusEditor(applyStatuses), 60);
+        closeMenu();
+        if (e.target === edit) return void setTimeout(() => openStatusEditor(applyStatuses), 60);
+        try {
+            if (active) {
+                await saveCustomStatus(me, null);
+                showToast({ text: "Custom status off", variant: "success" });
+            } else {
+                const last = await lastCustomStatus();
+                if (!last) return void setTimeout(() => openStatusEditor(applyStatuses), 60);
+                await saveCustomStatus(me, last);
+                showToast({ text: "Custom status on", variant: "success" });
+            }
+            applyStatuses();
+        } catch (err: any) {
+            showToast({ text: err?.message ?? "Could not change the custom status", variant: "critical" });
+        }
     }, true);
     if (online && invisible) invisible.after(item);
     else model.before(item);
@@ -546,6 +570,25 @@ function restoreMasks() {
     maskKey = undefined;
 }
 
+const svgUri = (inner: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>${inner}</svg>`)}")`;
+const STATUS_DOTS: [string, string, string][] = [
+    ["online", "#23a55a", "<circle cx='12' cy='12' r='12'/>"],
+    ["idle", "#f0b232", "<path d='M23 15A11 11 0 0 1 9 1a11 11 0 1 0 14 14z'/>"],
+    ["dnd", "#f23f43", "<path fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zM6 10h12a2 2 0 0 1 0 4H6a2 2 0 0 1 0-4z'/>"],
+    ["offline", "#80848e", "<path fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm0 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10z'/>"],
+    ["streaming", "#593695", "<path fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zM9 7l8 5-8 5z'/>"]
+];
+const W = '[class*="wrapper_"][role="img"]';
+const DOT_CSS = `${W}, ${W} > svg, [class*="avatar"]:has(${W}) { overflow: visible !important; }
+${STATUS_DOTS.map(([k]) => `${W}:has(svg rect[mask*="status-${k}"])`).join(",\n")} { position: relative; }
+${STATUS_DOTS.map(([k]) => `${W} svg rect[mask*="status-${k}"]`).join(",\n")} { opacity: 0; }
+${STATUS_DOTS.map(([k]) => `${W}:has(svg rect[mask*="status-${k}"])::after`).join(",\n")} {
+    content: ""; position: absolute; right: -8%; bottom: -8%; width: clamp(10px, 34%, 22px); aspect-ratio: 1; pointer-events: none;
+    background: var(--sc-st, var(--sc-dot)); -webkit-mask: var(--sc-st-icon, var(--sc-dot-icon)) center / contain no-repeat; mask: var(--sc-st-icon, var(--sc-dot-icon)) center / contain no-repeat;
+}
+${STATUS_DOTS.map(([k, c, p]) => `${W}:has(svg rect[mask*="status-${k}"]) { --sc-dot: ${c}; --sc-dot-icon: ${svgUri(p)}; }`).join("\n")}
+`;
+
 function applyAvatars() {
     const { avatarShape: r, flatStatus } = settings.store;
     const shaped = r !== "default";
@@ -555,12 +598,9 @@ function applyAvatars() {
 [class*="wrapper_"][role="img"] > svg > foreignObject > * { border-radius: ${r} !important; overflow: hidden; }
 `
         : "";
-    // a flat status dot would otherwise sit on top of the picture: nudge it out past the corner (percent = of the avatar's svg box)
-    const nudge = flatStatus
-        ? `[class*="wrapper_"][role="img"], [class*="wrapper_"][role="img"] > svg, [class*="avatar"]:has([class*="wrapper_"][role="img"]) { overflow: visible !important; }
-[class*="wrapper_"][role="img"] svg rect[mask] { transform: translate(8%, 8%); }
-`
-        : "";
+    // A flat status: Discord's own dot is hidden and Shutcord draws one at a fixed spot past the corner, so a status change can never move it.
+    // The custom status (data-sc-status) reuses the same spot with its own colour and icon.
+    const nudge = flatStatus ? DOT_CSS : "";
     // plain <img> avatars, and the rings drawn around profile pictures
     avatarSheet.set(shaped
         ? nudge + flat + `img[class*="avatar"], [class*="avatar"] > img { border-radius: ${r} !important; }
