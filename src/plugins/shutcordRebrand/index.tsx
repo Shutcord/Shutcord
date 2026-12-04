@@ -401,19 +401,32 @@ function userIdOf(el: Element): string | undefined {
 // ---- custom status: people running Shutcord can replace their status dot with their own colour, icon and name ----
 const statusIds = new WeakMap<Element, { src: string; id?: string }>();
 
+const DOT_KIND: Record<string, string> = { online: "online", idle: "idle", dnd: "dnd", offline: "offline", invisible: "offline", streaming: "streaming" };
+
 function applyStatuses() {
     const any = settings.store.customStatus && hasShutcordStatuses();
+    const flat = settings.store.flatStatus;
     document.querySelectorAll<HTMLElement>('[class*="wrapper_"][role="img"]').forEach(w => {
-        let st: ReturnType<typeof getShutcordStatus> = null;
-        if (any) {
+        // an avatar with a status dot has a masked rectangle in its svg (not the typing indicator)
+        const hasDot = flat && !!w.querySelector("svg rect[mask]") && !w.querySelector('svg rect[mask*="status-typing"]');
+        let id: string | undefined;
+        if (hasDot || any) {
             const src = w.querySelector("img")?.getAttribute("src") ?? "";
             let known = statusIds.get(w);
             if (!known || known.src !== src) {
                 known = { src, id: userIdOf(w) };
                 statusIds.set(w, known);
             }
-            st = getShutcordStatus(known.id);
+            id = known.id;
         }
+
+        // the fixed status dot Shutcord draws instead of Discord's animated one
+        const kind = hasDot && id ? DOT_KIND[PresenceStore.getStatus(id) || "offline"] ?? "offline" : undefined;
+        if (kind) {
+            if (w.dataset.scDot !== kind) w.dataset.scDot = kind;
+        } else if (w.dataset.scDot) delete w.dataset.scDot;
+
+        const st = any ? getShutcordStatus(id) : null;
         if (!st) {
             if (w.dataset.scStatus) {
                 delete w.dataset.scStatus;
@@ -580,13 +593,13 @@ const STATUS_DOTS: [string, string, string][] = [
 ];
 const W = '[class*="wrapper_"][role="img"]';
 const DOT_CSS = `${W}, ${W} > svg, [class*="avatar"]:has(${W}) { overflow: visible !important; }
-${STATUS_DOTS.map(([k]) => `${W}:has(svg rect[mask*="status-${k}"])`).join(",\n")} { position: relative; }
-${STATUS_DOTS.map(([k]) => `${W} svg rect[mask*="status-${k}"]`).join(",\n")} { opacity: 0; }
-${STATUS_DOTS.map(([k]) => `${W}:has(svg rect[mask*="status-${k}"])::after`).join(",\n")} {
+${W}[data-sc-dot] { position: relative; }
+${W}[data-sc-dot] svg rect[mask] { opacity: 0 !important; }
+${W}[data-sc-dot]::after {
     content: ""; position: absolute; right: -8%; bottom: -8%; width: clamp(10px, 34%, 22px); aspect-ratio: 1; pointer-events: none;
     background: var(--sc-st, var(--sc-dot)); -webkit-mask: var(--sc-st-icon, var(--sc-dot-icon)) center / contain no-repeat; mask: var(--sc-st-icon, var(--sc-dot-icon)) center / contain no-repeat;
 }
-${STATUS_DOTS.map(([k, c, p]) => `${W}:has(svg rect[mask*="status-${k}"]) { --sc-dot: ${c}; --sc-dot-icon: ${svgUri(p)}; }`).join("\n")}
+${STATUS_DOTS.map(([k, c, p]) => `${W}[data-sc-dot="${k}"] { --sc-dot: ${c}; --sc-dot-icon: ${svgUri(p)}; }`).join("\n")}
 `;
 
 function applyAvatars() {
@@ -884,6 +897,7 @@ export default definePlugin({
         enableStyle(style);
         document.addEventListener("mouseover", onOver, true);
         document.addEventListener("click", onAvatarClick, true);
+        PresenceStore.addChangeListener(applyStatuses);
         document.addEventListener("mouseover", onPeek, true);
         document.addEventListener("click", onEditClick, true);
         menuObserver = new MutationObserver(muts => {
@@ -947,6 +961,8 @@ export default definePlugin({
         setPeek(null);
         maskObserver?.disconnect();
         maskObserver = undefined;
+        PresenceStore.removeChangeListener(applyStatuses);
+        document.querySelectorAll("[data-sc-dot]").forEach(e => e.removeAttribute("data-sc-dot"));
         document.querySelectorAll("[data-sc-cstatus]").forEach(e => e.remove());
         document.querySelectorAll<HTMLElement>("[data-sc-status]").forEach(w => {
             delete w.dataset.scStatus;
