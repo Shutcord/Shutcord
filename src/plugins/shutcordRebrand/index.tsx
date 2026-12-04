@@ -27,8 +27,8 @@ import { Devs } from "@utils/constants";
 import { createAndAppendStyle } from "@utils/css";
 import { createSheet } from "@utils/sheet";
 import definePlugin, { OptionType } from "@utils/types";
-import { findStoreLazy } from "@webpack";
-import { ColorPicker, PresenceStore } from "@webpack/common";
+import { findByPropsLazy, findStoreLazy } from "@webpack";
+import { ColorPicker, PresenceStore, UserSettingsActionCreators, UserStore } from "@webpack/common";
 
 import { getShutcordStatus, hasShutcordStatuses } from "../shutcordProfiles";
 import { openStatusEditor } from "./statusEditor";
@@ -394,21 +394,62 @@ function applyStatuses() {
             if (w.dataset.scStatus) {
                 delete w.dataset.scStatus;
                 w.style.removeProperty("--sc-st");
-                if (w.dataset.scTitle && w.title === w.dataset.scTitle) w.removeAttribute("title");
                 delete w.dataset.scTitle;
             }
             return;
         }
         if (w.dataset.scStatus !== st.icon) w.dataset.scStatus = st.icon;
         if (w.style.getPropertyValue("--sc-st") !== st.color) w.style.setProperty("--sc-st", st.color);
-        if (st.name && w.title !== st.name) {
-            w.title = st.name;
-            w.dataset.scTitle = st.name;
+        if (st.name && w.dataset.scTitle !== st.name) w.dataset.scTitle = st.name;
+    });
+}
+
+// Discord's own tooltip over a status dot says "Do Not Disturb"; for a custom status it says the custom name instead
+let hoverStatusEl: HTMLElement | null = null;
+const STATUS_LABELS = new Set(["Online", "Idle", "Do Not Disturb", "Invisible", "Offline", "Streaming"]);
+
+function fixTooltip() {
+    const name = hoverStatusEl?.isConnected ? hoverStatusEl.dataset.scTitle : undefined;
+    if (!name) return;
+    document.querySelectorAll<HTMLElement>('[class*="tooltip_"], [role="tooltip"]').forEach(t => {
+        const walker = document.createTreeWalker(t, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            if (STATUS_LABELS.has(n.nodeValue?.trim() ?? "") && n.nodeValue !== name) n.nodeValue = name;
         }
     });
 }
 
+// pressing your own picture in the bottom left steps through the statuses: online, idle, do not disturb, invisible
+const UserSettingsDelay = findByPropsLazy("INFREQUENT_USER_ACTION");
+const STATUS_CYCLE = ["online", "idle", "dnd", "invisible"];
+
+function cycleStatus() {
+    const me = UserStore.getCurrentUser()?.id;
+    if (!me) return;
+    const current = PresenceStore.getStatus(me) || "online";
+    const index = STATUS_CYCLE.indexOf(current === "offline" ? "invisible" : current);
+    const next = STATUS_CYCLE[(index + 1) % STATUS_CYCLE.length];
+    try {
+        UserSettingsActionCreators.PreloadedUserSettingsActionCreators.updateAsync("status", (s: any) => {
+            s.status = { value: next };
+        }, UserSettingsDelay.INFREQUENT_USER_ACTION);
+    } catch (e) {
+        console.error("[ShutcordRebrand] could not change the status", e);
+    }
+}
+
+function onAvatarClick(e: MouseEvent) {
+    if (!settings.store.statusCycle || e.button !== 0) return;
+    const target = e.target as Element | null;
+    const avatar = target?.closest?.('[class*="wrapper_"][role="img"]');
+    if (!avatar?.closest('[aria-label="User area" i], [class*="panels_"]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    cycleStatus();
+}
+
 function onOver(e: MouseEvent) {
+    hoverStatusEl = (e.target as Element | null)?.closest?.("[data-sc-title]") as HTMLElement | null;
     const target = e.target as Element | null;
     const t = (target?.closest?.('[class*="wrapper_"][role="img"]')
         ?? target?.closest?.('li[class*="messageListItem"] :is([class*="avatar_"], [class*="username"])')) as HTMLElement | null;
@@ -771,6 +812,11 @@ const settings = definePluginSettings({
         default: true,
         onChange: apply
     },
+    statusCycle: {
+        type: OptionType.BOOLEAN,
+        description: "Pressing your picture in the bottom left steps through your statuses (online, idle, do not disturb, invisible)",
+        default: true
+    },
     hideMembers: { type: OptionType.BOOLEAN, description: "Hide the member list", default: false, onChange: apply },
     hideServerList: { type: OptionType.BOOLEAN, description: "Hide the server list", default: false, onChange: apply },
     hideChannelList: { type: OptionType.BOOLEAN, description: "Hide the channel list", default: false, onChange: apply },
@@ -797,6 +843,7 @@ export default definePlugin({
     start() {
         enableStyle(style);
         document.addEventListener("mouseover", onOver, true);
+        document.addEventListener("click", onAvatarClick, true);
         document.addEventListener("mouseover", onPeek, true);
         document.addEventListener("click", onEditClick, true);
         menuObserver = new MutationObserver(muts => {
@@ -826,6 +873,7 @@ export default definePlugin({
         maskObserver = new MutationObserver(() => {
             applyMasks();
             applyStatuses();
+            fixTooltip();
         });
         maskObserver.observe(document.body, { childList: true, subtree: true });
         addEditorToggles(document);
@@ -853,6 +901,7 @@ export default definePlugin({
 
     stop() {
         document.removeEventListener("mouseover", onOver, true);
+        document.removeEventListener("click", onAvatarClick, true);
         document.removeEventListener("mouseover", onPeek, true);
         document.removeEventListener("click", onEditClick, true);
         setPeek(null);
@@ -862,7 +911,6 @@ export default definePlugin({
         document.querySelectorAll<HTMLElement>("[data-sc-status]").forEach(w => {
             delete w.dataset.scStatus;
             w.style.removeProperty("--sc-st");
-            if (w.dataset.scTitle && w.title === w.dataset.scTitle) w.removeAttribute("title");
             delete w.dataset.scTitle;
         });
         editorObserver?.disconnect();
