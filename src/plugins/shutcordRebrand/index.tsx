@@ -31,6 +31,7 @@ import { findStoreLazy } from "@webpack";
 import { ColorPicker, PresenceStore } from "@webpack/common";
 
 import { getShutcordStatus, hasShutcordStatuses } from "../shutcordProfiles";
+import { openStatusEditor } from "./statusEditor";
 import style from "./theme.css?managed";
 
 const MARK = "https://raw.githubusercontent.com/Shutcord/Shutcord/main/assets/icon-mark-128.png";
@@ -233,6 +234,46 @@ function addRemoveItem(menu: HTMLElement) {
     decoration.after(item);
 }
 
+// "Custom Status" in Discord's status menus: a copy of a neighbouring row with our own icon and label
+function addCustomStatusItem(menu: HTMLElement) {
+    if (menu.querySelector("[data-sc-cstatus]")) return;
+    const items = menuItems(menu);
+    const online = items.find(i => /^Online/.test(labelOf(i)));
+    const invisible = items.find(i => /^Invisible/.test(labelOf(i)));
+    const badges = items.find(i => labelOf(i) === "Badges");
+    // the status list itself, or the account menu that holds the status row
+    const model = online && invisible ? online : badges;
+    if (!model) return;
+
+    const item = model.cloneNode(true) as HTMLElement;
+    item.removeAttribute("id");
+    item.removeAttribute("aria-haspopup");
+    item.removeAttribute("aria-checked");
+    item.setAttribute("data-sc-cstatus", "");
+    const walker = document.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+    let labelled = false;
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (!n.nodeValue?.trim()) continue;
+        n.nodeValue = labelled ? "" : "Custom Status";
+        labelled = true;
+    }
+    const icon = item.querySelector<SVGElement | HTMLElement>("svg, [class*=\"status\"]");
+    if (icon) {
+        const star = document.createElement("span");
+        star.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l3.1 6.9 7.4.8-5.5 5 1.6 7.3L12 18.2 5.4 22l1.6-7.3-5.5-5 7.4-.8z"/></svg>';
+        star.style.cssText = "display:inline-flex;margin:0 2px";
+        icon.replaceWith(star);
+    }
+    item.addEventListener("click", e => {
+        e.preventDefault();
+        e.stopPropagation();
+        document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true }));
+        setTimeout(() => openStatusEditor(applyStatuses), 60);
+    }, true);
+    if (online && invisible) invisible.after(item);
+    else model.before(item);
+}
+
 let menuObserver: MutationObserver | undefined;
 let editorObserver: MutationObserver | undefined;
 let maskObserver: MutationObserver | undefined;
@@ -337,7 +378,7 @@ function userIdOf(el: Element): string | undefined {
 const statusIds = new WeakMap<Element, { src: string; id?: string }>();
 
 function applyStatuses() {
-    const any = hasShutcordStatuses();
+    const any = settings.store.customStatus && hasShutcordStatuses();
     document.querySelectorAll<HTMLElement>('[class*="wrapper_"][role="img"]').forEach(w => {
         let st: ReturnType<typeof getShutcordStatus> = null;
         if (any) {
@@ -475,7 +516,7 @@ function applyAvatars() {
         : "";
     // a flat status dot would otherwise sit on top of the picture: nudge it out past the corner (percent = of the avatar's svg box)
     const nudge = flatStatus
-        ? `[class*="wrapper_"][role="img"] > svg { overflow: visible; }
+        ? `[class*="wrapper_"][role="img"], [class*="wrapper_"][role="img"] > svg, [class*="avatar"]:has([class*="wrapper_"][role="img"]) { overflow: visible !important; }
 [class*="wrapper_"][role="img"] svg rect[mask] { transform: translate(8%, 8%); }
 `
         : "";
@@ -724,6 +765,12 @@ const settings = definePluginSettings({
         default: true,
         onChange: apply
     },
+    customStatus: {
+        type: OptionType.BOOLEAN,
+        description: "Custom status: show other Shutcord users' status icons and add a Custom Status entry to the status menu",
+        default: true,
+        onChange: apply
+    },
     hideMembers: { type: OptionType.BOOLEAN, description: "Hide the member list", default: false, onChange: apply },
     hideServerList: { type: OptionType.BOOLEAN, description: "Hide the server list", default: false, onChange: apply },
     hideChannelList: { type: OptionType.BOOLEAN, description: "Hide the channel list", default: false, onChange: apply },
@@ -753,12 +800,13 @@ export default definePlugin({
         document.addEventListener("mouseover", onPeek, true);
         document.addEventListener("click", onEditClick, true);
         menuObserver = new MutationObserver(muts => {
-            if (!settings.store.editDots) return;
             for (const m of muts) {
                 for (const n of m.addedNodes) {
                     if (!(n instanceof HTMLElement)) continue;
                     const menu = n.matches('[role="menu"]') ? n : n.querySelector<HTMLElement>('[role="menu"]');
-                    if (menu) addRemoveItem(menu);
+                    if (!menu) continue;
+                    if (settings.store.editDots) addRemoveItem(menu);
+                    if (settings.store.customStatus) addCustomStatusItem(menu);
                 }
             }
         });
@@ -810,6 +858,7 @@ export default definePlugin({
         setPeek(null);
         maskObserver?.disconnect();
         maskObserver = undefined;
+        document.querySelectorAll("[data-sc-cstatus]").forEach(e => e.remove());
         document.querySelectorAll<HTMLElement>("[data-sc-status]").forEach(w => {
             delete w.dataset.scStatus;
             w.style.removeProperty("--sc-st");
