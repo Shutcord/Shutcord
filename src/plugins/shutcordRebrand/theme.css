@@ -170,6 +170,14 @@ html[data-sc-motion="off"] * { transition: none !important; animation: none !imp
 [class*="wrapper_"][role="img"]:not([class*="clickable_"] > *):has(rect[mask*="status-streaming"]):hover { box-shadow: 0 0 0 2px #593695; }
 
 [class*="wrapper_"][role="img"][style*="--sc-ring"]:not([class*="clickable_"] > *):hover { box-shadow: 0 0 0 2px var(--sc-ring); }
+/* the ring follows the avatar's own dot, or the custom status colour when one is on */
+[class*="wrapper_"][role="img"][data-sc-dot="online"] { --sc-ring-dot: #23a55a; }
+[class*="wrapper_"][role="img"][data-sc-dot="idle"] { --sc-ring-dot: #f0b232; }
+[class*="wrapper_"][role="img"][data-sc-dot="dnd"] { --sc-ring-dot: #f23f43; }
+[class*="wrapper_"][role="img"][data-sc-dot="offline"] { --sc-ring-dot: #80848e; }
+[class*="wrapper_"][role="img"][data-sc-dot="streaming"] { --sc-ring-dot: #593695; }
+[class*="wrapper_"][role="img"][data-sc-dot]:not([class*="clickable_"] > *):hover { box-shadow: 0 0 0 2px var(--sc-ring-dot); }
+[class*="wrapper_"][role="img"][data-sc-status]:not([class*="clickable_"] > *):hover { box-shadow: 0 0 0 2px var(--sc-st) !important; }
 
 /* ---------- custom status: the colour, icon and name someone picked on the Shutcord website replace the status dot ---------- */
 [class*="wrapper_"][role="img"][data-sc-status] { position: relative; overflow: visible !important; }

@@ -294,8 +294,10 @@ function addCustomStatusItem(menu: HTMLElement) {
             showToast({ text: err?.message ?? "Could not change the custom status", variant: "critical" });
         }
     }, true);
-    if (online && invisible) invisible.after(item);
-    else model.before(item);
+    if (online && invisible) {
+        invisible.after(item);
+        items.filter(i => /^(Online|Idle|Do Not Disturb|Invisible)/.test(labelOf(i))).forEach(i => i.addEventListener("click", dropCustomStatus, true));
+    } else model.before(item);
 }
 
 let menuObserver: MutationObserver | undefined;
@@ -441,6 +443,24 @@ function applyStatuses() {
     });
 }
 
+// custom status is one of the statuses: choosing Online, Idle, Do Not Disturb or Invisible switches it off
+let lastOwnStatus: string | undefined;
+
+function dropCustomStatus() {
+    const me = UserStore.getCurrentUser()?.id as string | undefined;
+    if (me && getShutcordStatus(me)) saveCustomStatus(me, null).then(applyStatuses, () => { });
+}
+
+function onPresence() {
+    applyStatuses();
+    const me = UserStore.getCurrentUser()?.id as string | undefined;
+    if (!me) return;
+    const now = PresenceStore.getStatus(me);
+    const before = lastOwnStatus;
+    lastOwnStatus = now;
+    if (before && now && before !== now && settings.store.customStatus) dropCustomStatus();
+}
+
 // Shutcord's dot sits where Discord's own hover area is not, so it shows its own small tooltip: the custom name, or the status
 const DOT_LABELS: Record<string, string> = { online: "Online", idle: "Idle", dnd: "Do Not Disturb", offline: "Offline", streaming: "Streaming" };
 let dotTip: HTMLElement | undefined;
@@ -451,7 +471,13 @@ function hideDotTip() {
 }
 
 function onDotMove(e: MouseEvent) {
-    const w = (e.target as Element | null)?.closest?.('[class*="wrapper_"][role="img"][data-sc-dot]') as HTMLElement | null;
+    const DOT = '[class*="wrapper_"][role="img"][data-sc-dot]';
+    let w: HTMLElement | null = null;
+    // profile pictures have overlays above them: look from the pointer up through small containers for the avatar
+    for (let el = e.target as HTMLElement | null, i = 0; el && i < 6 && !w; el = el.parentElement, i++) {
+        if (el.matches?.(DOT)) w = el;
+        else if (el.offsetWidth && el.offsetWidth <= 160) w = el.querySelector<HTMLElement>(DOT);
+    }
     if (!w) return hideDotTip();
     const r = w.getBoundingClientRect();
     const size = Math.min(22, Math.max(10, r.width * 0.34));
@@ -927,7 +953,8 @@ export default definePlugin({
         document.addEventListener("mouseover", onOver, true);
         document.addEventListener("click", onAvatarClick, true);
         document.addEventListener("mousemove", onDotMove, true);
-        PresenceStore.addChangeListener(applyStatuses);
+        lastOwnStatus = PresenceStore.getStatus(UserStore.getCurrentUser()?.id);
+        PresenceStore.addChangeListener(onPresence);
         document.addEventListener("mouseover", onPeek, true);
         document.addEventListener("click", onEditClick, true);
         menuObserver = new MutationObserver(muts => {
@@ -993,7 +1020,7 @@ export default definePlugin({
         maskObserver = undefined;
         document.removeEventListener("mousemove", onDotMove, true);
         hideDotTip();
-        PresenceStore.removeChangeListener(applyStatuses);
+        PresenceStore.removeChangeListener(onPresence);
         document.querySelectorAll("[data-sc-dot]").forEach(e => e.removeAttribute("data-sc-dot"));
         document.querySelectorAll("[data-sc-cstatus]").forEach(e => e.remove());
         document.querySelectorAll<HTMLElement>("[data-sc-status]").forEach(w => {
