@@ -34,8 +34,8 @@ interface SavedProfile {
     status?: SavedStatus;
 }
 
-export type StatusIcon = "dot" | "star" | "moon" | "heart";
-const STATUS_ICONS: StatusIcon[] = ["dot", "star", "moon", "heart"];
+export type StatusIcon = "dot" | "star" | "moon" | "heart" | "flower" | "flame" | "sparkle";
+const STATUS_ICONS: StatusIcon[] = ["dot", "star", "moon", "heart", "flower", "flame", "sparkle"];
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const BANNER_HOSTS = ["cdn.discordapp.com", "media.discordapp.net", "i.imgur.com", "i.ibb.co"];

@@ -23,12 +23,13 @@ import { UserAreaButton, UserAreaRenderProps } from "@api/UserArea";
 import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { openPluginModal } from "@components/settings/tabs/plugins/PluginModal";
+import { ColorField } from "@utils/ColorField";
 import { Devs } from "@utils/constants";
 import { createAndAppendStyle } from "@utils/css";
 import { createSheet } from "@utils/sheet";
 import definePlugin, { OptionType } from "@utils/types";
 import { findByPropsLazy, findStoreLazy } from "@webpack";
-import { ColorPicker, PresenceStore, showToast, UserSettingsActionCreators, UserStore } from "@webpack/common";
+import { PresenceStore, showToast, UserSettingsActionCreators, UserStore } from "@webpack/common";
 
 import { getShutcordStatus, hasShutcordStatuses } from "../shutcordProfiles";
 import { lastCustomStatus, openStatusEditor, saveCustomStatus } from "./statusEditor";
@@ -735,7 +736,6 @@ function applyAll() {
 const apply = () => applyAll();
 const renamed = () => { restoreText(); applyAll(); };
 
-const ACCENTS = ["#8ea2ff", "#34d399", "#f472b6", "#fbbf24", "#f87171", "#22d3ee", "#a78bfa", "#e4e4e7"];
 
 function AccentPicker() {
     const { accent } = settings.use(["accent"]);
@@ -743,14 +743,7 @@ function AccentPicker() {
         <section>
             <Heading>Accent colour</Heading>
             <Paragraph>Used for the focus ring, text selection and scrollbar hover</Paragraph>
-            <ColorPicker
-                color={parseInt(hex(accent, "#8ea2ff").slice(1), 16)}
-                onChange={value => {
-                    if (value != null) settings.store.accent = `#${value.toString(16).padStart(6, "0")}`;
-                }}
-                showEyeDropper={false}
-                suggestedColors={ACCENTS}
-            />
+            <ColorField value={hex(accent, "#8ea2ff")} onChange={value => { settings.store.accent = value; apply(); }} />
         </section>
     );
 }

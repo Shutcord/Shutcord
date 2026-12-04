@@ -7,6 +7,7 @@
 import * as DataStore from "@api/DataStore";
 import { accountFetch, errorText } from "@api/ShutcordAccount";
 import { openShutModal } from "@utils/dialog";
+import { openColorPopup, PALETTE_ICON } from "@utils/colorPicker";
 import { UserStore } from "@webpack/common";
 
 import { getShutcordStatus, setOwnStatus, type ShutcordStatus, type StatusIcon } from "../shutcordProfiles";
@@ -15,14 +16,17 @@ const ICONS: [StatusIcon, string, string][] = [
     ["dot", "Dot", "<circle cx='12' cy='12' r='9' fill='currentColor'/>"],
     ["star", "Star", "<path fill='currentColor' stroke='currentColor' stroke-width='2.8' stroke-linejoin='round' d='M12 3.4l2.5 5.4 5.7.7-4.2 3.9 1.1 5.7L12 16.3 6.9 19.1 8 13.4 3.8 9.5l5.7-.7z'/>"],
     ["moon", "Moon", "<mask id='scm'><rect width='24' height='24' fill='white'/><circle cx='6' cy='6' r='9' fill='black'/></mask><circle cx='12' cy='12' r='11' mask='url(#scm)' fill='currentColor'/>"],
-    ["heart", "Heart", "<path fill='currentColor' d='M12 21s-9-5.5-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12z'/>"]
+    ["heart", "Heart", "<path fill='currentColor' d='M12 21s-9-5.5-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12z'/>"],
+    ["flower", "Flower", "<g fill='currentColor'><circle cx='12' cy='5.7' r='4.6'/><circle cx='18' cy='10.05' r='4.6'/><circle cx='15.7' cy='17.1' r='4.6'/><circle cx='8.3' cy='17.1' r='4.6'/><circle cx='6' cy='10.05' r='4.6'/><circle cx='12' cy='12' r='4'/></g>"],
+    ["flame", "Flame", "<path fill='currentColor' stroke='currentColor' stroke-width='1.6' stroke-linejoin='round' d='M12.5 2.5c.6 3.6 5.5 6 5.5 11a6 6 0 0 1-12 0c0-2.4 1-4 2.4-5.4.3 1.6 1 2.6 2 3 0-3.5.6-6.2 2.1-8.6z'/>"],
+    ["sparkle", "Sparkle", "<path fill='currentColor' stroke='currentColor' stroke-width='1.8' stroke-linejoin='round' d='M12 3c.8 5.2 3.8 8.2 9 9-5.2.8-8.2 3.8-9 9-.8-5.2-3.8-8.2-9-9 5.2-.8 8.2-3.8 9-9z'/>"]
 ];
 
 const svg = (inner: string, size: number) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${inner}</svg>`;
 const iconSvg = (k: StatusIcon, size: number) => svg(ICONS.find(i => i[0] === k)![2], size);
 
 const CSS = `
-.sc-st-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+.sc-st-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .sc-st-label { margin-top: 16px; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--sc-text-faint, #71717a); }
 .sc-st-ic { display: grid; place-items: center; width: 40px; height: 40px; padding: 0 !important; border: 1px solid var(--sc-line, rgba(255,255,255,.08)) !important; border-radius: 12px !important; background: transparent; color: var(--sc-text-dim, #a1a1aa); }
 .sc-st-ic[data-on] { border-color: var(--sc-st, #8ea2ff) !important; color: var(--sc-st, #8ea2ff); background: rgba(255, 255, 255, .05); }
@@ -51,7 +55,7 @@ export async function saveCustomStatus(me: string, status: ShutcordStatus | null
 }
 
 const PRESETS = ["#8ea2ff", "#34d399", "#f472b6", "#fbbf24", "#f87171", "#22d3ee", "#a78bfa", "#e4e4e7"];
-const PALETTE = svg("<path fill='currentColor' d='M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A3.7 3.7 0 0 0 21 8.7C21 5.4 17 3 12 3zM7.5 12a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z'/>", 18);
+const PALETTE = PALETTE_ICON;
 
 /** The editor for your custom status: icon, colour and name. Saves to the Shutcord server so everyone running Shutcord sees it */
 export function openStatusEditor(onSaved: () => void) {
@@ -70,16 +74,14 @@ export function openStatusEditor(onSaved: () => void) {
 
         box.innerHTML = `<h2>Custom status</h2><p>Replaces your status dot with your own icon and colour for everyone running Shutcord.</p>
 <div class="sc-st-label">Icon</div><div class="sc-st-row" data-r="icons"></div>
-<div class="sc-st-label">Colour</div><div class="sc-st-row" data-r="colours"><input data-r="native" type="color" style="position:absolute;width:0;height:0;opacity:0;pointer-events:none" tabindex="-1"><span class="sc-st-hex" data-r="hex"></span></div>
+<div class="sc-st-label">Colour</div><div class="sc-st-row" data-r="colours"><span class="sc-st-hex" data-r="hex"></span></div>
 <div class="sc-st-label">Name</div><div class="sc-st-row"><input class="sc-st-name" maxlength="24" placeholder="Status name (up to 24 characters)"></div>
 <div class="sc-st-preview" data-r="preview"></div>
 <div class="sc-st-error" data-r="error" hidden></div>
 <div class="sc-dialog-actions"><button type="button" class="sc-dialog-cancel" data-r="remove">Remove</button><button type="button" class="sc-dialog-cancel" data-r="cancel">Cancel</button><button type="button" class="sc-dialog-ok" data-r="save">Save</button></div>`;
 
         const $ = (k: string) => box.querySelector<HTMLElement>(`[data-r="${k}"]`)!;
-        const native = box.querySelector<HTMLInputElement>('[data-r="native"]')!;
         const name = box.querySelector<HTMLInputElement>(".sc-st-name")!;
-        native.value = state.color;
         name.value = state.name ?? "";
         $("remove").hidden = !start;
 
@@ -118,17 +120,17 @@ export function openStatusEditor(onSaved: () => void) {
             b.className = "sc-st-sw";
             b.dataset.c = c;
             b.style.background = c;
-            b.onclick = () => { state.color = c; native.value = c; paint(); };
+            b.onclick = () => { state.color = c; paint(); };
             $("hex").before(b);
         }
+        let closePicker: (() => void) | undefined;
         const pick = document.createElement("button");
         pick.type = "button";
         pick.className = "sc-st-pick";
         pick.title = "Pick any colour";
         pick.innerHTML = PALETTE;
-        pick.onclick = () => { try { native.showPicker(); } catch { native.click(); } };
+        pick.onclick = () => { closePicker?.(); closePicker = openColorPopup(pick, state.color, v => { state.color = v; paint(); }); };
         $("hex").before(pick);
-        native.oninput = () => { state.color = native.value; paint(); };
         name.oninput = () => { state.name = name.value; paint(); };
         paint();
 
