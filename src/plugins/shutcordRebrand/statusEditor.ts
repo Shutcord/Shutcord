@@ -14,7 +14,7 @@ import { getShutcordStatus, setOwnStatus, type ShutcordStatus, type StatusIcon }
 const ICONS: [StatusIcon, string, string][] = [
     ["dot", "Dot", "<circle cx='12' cy='12' r='9' fill='currentColor'/>"],
     ["star", "Star", "<path fill='currentColor' stroke='currentColor' stroke-width='2.8' stroke-linejoin='round' d='M12 3.4l2.5 5.4 5.7.7-4.2 3.9 1.1 5.7L12 16.3 6.9 19.1 8 13.4 3.8 9.5l5.7-.7z'/>"],
-    ["moon", "Moon", "<path fill='currentColor' d='M21 14.5A9.5 9.5 0 0 1 9.5 3 9.5 9.5 0 1 0 21 14.5z'/>"],
+    ["moon", "Moon", "<mask id='scm'><rect width='24' height='24' fill='white'/><circle cx='6' cy='6' r='9' fill='black'/></mask><circle cx='12' cy='12' r='11' mask='url(#scm)' fill='currentColor'/>"],
     ["heart", "Heart", "<path fill='currentColor' d='M12 21s-9-5.5-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.5-9 12-9 12z'/>"]
 ];
 

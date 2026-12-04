@@ -441,6 +441,35 @@ function applyStatuses() {
     });
 }
 
+// Shutcord's dot sits where Discord's own hover area is not, so it shows its own small tooltip: the custom name, or the status
+const DOT_LABELS: Record<string, string> = { online: "Online", idle: "Idle", dnd: "Do Not Disturb", offline: "Offline", streaming: "Streaming" };
+let dotTip: HTMLElement | undefined;
+
+function hideDotTip() {
+    dotTip?.remove();
+    dotTip = undefined;
+}
+
+function onDotMove(e: MouseEvent) {
+    const w = (e.target as Element | null)?.closest?.('[class*="wrapper_"][role="img"][data-sc-dot]') as HTMLElement | null;
+    if (!w) return hideDotTip();
+    const r = w.getBoundingClientRect();
+    const size = Math.min(22, Math.max(10, r.width * 0.34));
+    const left = r.right + 3 - size;
+    const top = r.bottom + 3 - size;
+    if (e.clientX < left - 3 || e.clientX > left + size + 3 || e.clientY < top - 3 || e.clientY > top + size + 3) return hideDotTip();
+    const text = (settings.store.customStatus ? w.dataset.scTitle : undefined) ?? DOT_LABELS[w.dataset.scDot ?? ""] ?? "";
+    if (!text) return hideDotTip();
+    if (!dotTip) {
+        dotTip = document.createElement("div");
+        dotTip.className = "sc-tip";
+        document.body.append(dotTip);
+    }
+    if (dotTip.textContent !== text) dotTip.textContent = text;
+    dotTip.style.left = `${left + size / 2}px`;
+    dotTip.style.top = `${top - 8}px`;
+}
+
 // Discord's own tooltip over a status dot says "Do Not Disturb"; for a custom status it says the custom name instead
 let hoverStatusEl: HTMLElement | null = null;
 const STATUS_LABELS = new Set(["Online", "Idle", "Do Not Disturb", "Invisible", "Offline", "Streaming"]);
@@ -586,7 +615,7 @@ function restoreMasks() {
 const svgUri = (inner: string) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'>${inner}</svg>`)}")`;
 const STATUS_DOTS: [string, string, string][] = [
     ["online", "#23a55a", "<circle cx='12' cy='12' r='12'/>"],
-    ["idle", "#f0b232", "<path d='M23 15A11 11 0 0 1 9 1a11 11 0 1 0 14 14z'/>"],
+    ["idle", "#f0b232", "<mask id='m'><rect width='24' height='24' fill='white'/><circle cx='6' cy='6' r='9' fill='black'/></mask><circle cx='12' cy='12' r='12' mask='url(#m)'/>"],
     ["dnd", "#f23f43", "<path fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zM6 10h12a2 2 0 0 1 0 4H6a2 2 0 0 1 0-4z'/>"],
     ["offline", "#80848e", "<path fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm0 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10z'/>"],
     ["streaming", "#593695", "<path fill-rule='evenodd' d='M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zM9 7l8 5-8 5z'/>"]
@@ -594,9 +623,9 @@ const STATUS_DOTS: [string, string, string][] = [
 const W = '[class*="wrapper_"][role="img"]';
 const DOT_CSS = `${W}, ${W} > svg, [class*="avatar"]:has(${W}) { overflow: visible !important; }
 ${W}[data-sc-dot] { position: relative; }
-${W}[data-sc-dot] svg rect[mask] { opacity: 0 !important; }
+${W}[data-sc-dot] svg rect[mask] { opacity: 0 !important; pointer-events: none !important; }
 ${W}[data-sc-dot]::after {
-    content: ""; position: absolute; right: -8%; bottom: -8%; width: clamp(10px, 34%, 22px); aspect-ratio: 1; pointer-events: none;
+    content: ""; position: absolute; right: -3px; bottom: -3px; width: clamp(10px, 34%, 22px); aspect-ratio: 1; pointer-events: none;
     background: var(--sc-st, var(--sc-dot)); -webkit-mask: var(--sc-st-icon, var(--sc-dot-icon)) center / contain no-repeat; mask: var(--sc-st-icon, var(--sc-dot-icon)) center / contain no-repeat;
 }
 ${STATUS_DOTS.map(([k, c, p]) => `${W}[data-sc-dot="${k}"] { --sc-dot: ${c}; --sc-dot-icon: ${svgUri(p)}; }`).join("\n")}
@@ -897,6 +926,7 @@ export default definePlugin({
         enableStyle(style);
         document.addEventListener("mouseover", onOver, true);
         document.addEventListener("click", onAvatarClick, true);
+        document.addEventListener("mousemove", onDotMove, true);
         PresenceStore.addChangeListener(applyStatuses);
         document.addEventListener("mouseover", onPeek, true);
         document.addEventListener("click", onEditClick, true);
@@ -961,6 +991,8 @@ export default definePlugin({
         setPeek(null);
         maskObserver?.disconnect();
         maskObserver = undefined;
+        document.removeEventListener("mousemove", onDotMove, true);
+        hideDotTip();
         PresenceStore.removeChangeListener(applyStatuses);
         document.querySelectorAll("[data-sc-dot]").forEach(e => e.removeAttribute("data-sc-dot"));
         document.querySelectorAll("[data-sc-cstatus]").forEach(e => e.remove());
