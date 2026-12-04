@@ -30,6 +30,7 @@ import definePlugin, { OptionType } from "@utils/types";
 import { findStoreLazy } from "@webpack";
 import { ColorPicker, PresenceStore } from "@webpack/common";
 
+import { getShutcordStatus, hasShutcordStatuses } from "../shutcordProfiles";
 import style from "./theme.css?managed";
 
 const MARK = "https://raw.githubusercontent.com/Shutcord/Shutcord/main/assets/icon-mark-128.png";
@@ -332,6 +333,40 @@ function userIdOf(el: Element): string | undefined {
     }
 }
 
+// ---- custom status: people running Shutcord can replace their status dot with their own colour, icon and name ----
+const statusIds = new WeakMap<Element, { src: string; id?: string }>();
+
+function applyStatuses() {
+    const any = hasShutcordStatuses();
+    document.querySelectorAll<HTMLElement>('[class*="wrapper_"][role="img"]').forEach(w => {
+        let st: ReturnType<typeof getShutcordStatus> = null;
+        if (any) {
+            const src = w.querySelector("img")?.getAttribute("src") ?? "";
+            let known = statusIds.get(w);
+            if (!known || known.src !== src) {
+                known = { src, id: userIdOf(w) };
+                statusIds.set(w, known);
+            }
+            st = getShutcordStatus(known.id);
+        }
+        if (!st) {
+            if (w.dataset.scStatus) {
+                delete w.dataset.scStatus;
+                w.style.removeProperty("--sc-st");
+                if (w.dataset.scTitle && w.title === w.dataset.scTitle) w.removeAttribute("title");
+                delete w.dataset.scTitle;
+            }
+            return;
+        }
+        if (w.dataset.scStatus !== st.icon) w.dataset.scStatus = st.icon;
+        if (w.style.getPropertyValue("--sc-st") !== st.color) w.style.setProperty("--sc-st", st.color);
+        if (st.name && w.title !== st.name) {
+            w.title = st.name;
+            w.dataset.scTitle = st.name;
+        }
+    });
+}
+
 function onOver(e: MouseEvent) {
     const target = e.target as Element | null;
     const t = (target?.closest?.('[class*="wrapper_"][role="img"]')
@@ -441,7 +476,7 @@ function applyAvatars() {
     // a flat status dot would otherwise sit on top of the picture: nudge it out past the corner (percent = of the avatar's svg box)
     const nudge = flatStatus
         ? `[class*="wrapper_"][role="img"] > svg { overflow: visible; }
-[class*="wrapper_"][role="img"] svg rect[mask] { transform: translate(10%, 10%); }
+[class*="wrapper_"][role="img"] svg rect[mask] { transform: translate(8%, 8%); }
 `
         : "";
     // plain <img> avatars, and the rings drawn around profile pictures
@@ -740,7 +775,10 @@ export default definePlugin({
         });
         editorObserver.observe(document.body, { childList: true, subtree: true });
         // Discord redraws avatar masks (a status change, scrolling the member list): redo them before the next paint so the shape never flashes back
-        maskObserver = new MutationObserver(() => applyMasks());
+        maskObserver = new MutationObserver(() => {
+            applyMasks();
+            applyStatuses();
+        });
         maskObserver.observe(document.body, { childList: true, subtree: true });
         addEditorToggles(document);
         applyAll();
@@ -748,6 +786,7 @@ export default definePlugin({
         maskTimer = setInterval(() => {
             applyMasks();
             applyBanners();
+            applyStatuses();
             if (settings.store.editorDrawer) addEditorToggles(document);
         }, 600);
         bannerObserver = new MutationObserver(muts => {
@@ -771,6 +810,12 @@ export default definePlugin({
         setPeek(null);
         maskObserver?.disconnect();
         maskObserver = undefined;
+        document.querySelectorAll<HTMLElement>("[data-sc-status]").forEach(w => {
+            delete w.dataset.scStatus;
+            w.style.removeProperty("--sc-st");
+            if (w.dataset.scTitle && w.title === w.dataset.scTitle) w.removeAttribute("title");
+            delete w.dataset.scTitle;
+        });
         editorObserver?.disconnect();
         editorObserver = undefined;
         document.querySelectorAll("[data-sc-editor-toggle]").forEach(e => e.remove());
