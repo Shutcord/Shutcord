@@ -171,6 +171,26 @@ html[data-sc-motion="off"] * { transition: none !important; animation: none !imp
 
 [class*="wrapper_"][role="img"][style*="--sc-ring"]:not([class*="clickable_"] > *):hover { box-shadow: 0 0 0 2px var(--sc-ring); }
 
+/* ---------- custom status: the colour, icon and name someone picked on the Shutcord website replace the status dot ---------- */
+[class*="wrapper_"][role="img"][data-sc-status] { position: relative; }
+[class*="wrapper_"][role="img"][data-sc-status] svg rect[mask] { opacity: 0; }
+[class*="wrapper_"][role="img"][data-sc-status]::after {
+    content: "";
+    position: absolute;
+    right: -7%;
+    bottom: -7%;
+    width: clamp(10px, 32%, 24px);
+    aspect-ratio: 1;
+    background: var(--sc-st, #23a55a);
+    pointer-events: none;
+    -webkit-mask: var(--sc-st-icon) center / contain no-repeat;
+    mask: var(--sc-st-icon) center / contain no-repeat;
+}
+[class*="wrapper_"][role="img"][data-sc-status="dot"] { --sc-st-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12'/%3E%3C/svg%3E"); }
+[class*="wrapper_"][role="img"][data-sc-status="star"] { --sc-st-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 1l3.1 7.2 7.9.7-6 5.2 1.8 7.7L12 17.6 5.2 21.8 7 14.1 1 8.9l7.9-.7z'/%3E%3C/svg%3E"); }
+[class*="wrapper_"][role="img"][data-sc-status="moon"] { --sc-st-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M21 14.5A9.5 9.5 0 0 1 9.5 3 9.5 9.5 0 1 0 21 14.5z'/%3E%3C/svg%3E"); }
+[class*="wrapper_"][role="img"][data-sc-status="heart"] { --sc-st-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 22s-10-6.1-10-13.2A5.6 5.6 0 0 1 12 5.3a5.6 5.6 0 0 1 10 3.5C22 15.9 12 22 12 22z'/%3E%3C/svg%3E"); }
+
 /* the round hole Discord cuts in the profile banner around the avatar follows the avatar shape */
 [data-sc-bn] {
     -webkit-mask-image: linear-gradient(#000, #000), var(--sc-bn-img) !important;

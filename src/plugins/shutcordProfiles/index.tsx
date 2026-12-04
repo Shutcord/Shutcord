@@ -21,11 +21,21 @@ import { Devs } from "@utils/constants";
 import { Logger } from "@utils/Logger";
 import definePlugin from "@utils/types";
 
+interface SavedStatus {
+    color?: string;
+    icon?: string;
+    name?: string;
+}
+
 interface SavedProfile {
     color?: string;
     accent?: string;
     banner?: string;
+    status?: SavedStatus;
 }
+
+export type StatusIcon = "dot" | "star" | "moon" | "heart";
+const STATUS_ICONS: StatusIcon[] = ["dot", "star", "moon", "heart"];
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const BANNER_HOSTS = ["cdn.discordapp.com", "media.discordapp.net", "i.imgur.com", "i.ibb.co"];
@@ -61,6 +71,27 @@ export function getShutcordColors(userId?: string): [number, number] | null {
     const primary = parseInt(p.color.slice(1), 16);
     const accent = p.accent && HEX.test(p.accent) ? parseInt(p.accent.slice(1), 16) : primary;
     return [primary, accent];
+}
+
+export interface ShutcordStatus {
+    color: string;
+    icon: StatusIcon;
+    name?: string;
+}
+
+// the custom status someone set on the Shutcord website: their own dot colour, icon and name
+export function getShutcordStatus(userId?: string): ShutcordStatus | null {
+    const st = userId ? profiles[userId]?.status : undefined;
+    if (!st) return null;
+    return {
+        color: st.color && HEX.test(st.color) ? st.color : "#23a55a",
+        icon: STATUS_ICONS.includes(st.icon as StatusIcon) ? st.icon as StatusIcon : "dot",
+        name: typeof st.name === "string" && st.name.length <= 24 ? st.name : undefined
+    };
+}
+
+export function hasShutcordStatuses() {
+    return Object.values(profiles).some(p => p?.status);
 }
 
 export default definePlugin({
