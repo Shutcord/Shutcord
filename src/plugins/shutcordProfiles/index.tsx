@@ -39,7 +39,7 @@ const STATUS_ICONS: StatusIcon[] = ["dot", "star", "moon", "heart"];
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const BANNER_HOSTS = ["cdn.discordapp.com", "media.discordapp.net", "i.imgur.com", "i.ibb.co"];
-const REFRESH_MS = 5 * 60 * 1000;
+const REFRESH_MS = 2 * 60 * 1000;
 
 const logger = new Logger("ShutcordProfiles");
 let profiles: Record<string, SavedProfile> = {};
@@ -88,6 +88,13 @@ export function getShutcordStatus(userId?: string): ShutcordStatus | null {
         icon: STATUS_ICONS.includes(st.icon as StatusIcon) ? st.icon as StatusIcon : "dot",
         name: typeof st.name === "string" && st.name.length <= 24 ? st.name : undefined
     };
+}
+
+// shows your own change right away, before the next refresh from the server
+export function setOwnStatus(userId: string, status: ShutcordStatus | null) {
+    const rest = { ...profiles[userId] };
+    delete rest.status;
+    profiles = { ...profiles, [userId]: status ? { ...rest, status } : rest };
 }
 
 export function hasShutcordStatuses() {

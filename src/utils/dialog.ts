@@ -30,15 +30,45 @@ const CSS = `
 @keyframes sc-dialog-pop { from { opacity: 0; transform: scale(.96) translateY(6px); } }
 `;
 
+function ensureStyle() {
+    if (document.getElementById(STYLE_ID)) return;
+    const style = document.createElement("style");
+    style.id = STYLE_ID;
+    style.textContent = CSS;
+    document.head.append(style);
+}
+
+/** An empty Shutcord dialog to put your own content in. Esc and a click outside close it */
+export function openShutModal(fill: (box: HTMLElement, close: () => void) => void) {
+    ensureStyle();
+    const backdrop = document.createElement("div");
+    backdrop.className = "sc-dialog-backdrop";
+    const box = document.createElement("div");
+    box.className = "sc-dialog";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    const close = () => {
+        document.removeEventListener("keydown", onKey, true);
+        backdrop.remove();
+    };
+    function onKey(e: KeyboardEvent) {
+        if (e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+    }
+    document.addEventListener("keydown", onKey, true);
+    backdrop.addEventListener("mousedown", e => { if (e.target === backdrop) close(); });
+    backdrop.append(box);
+    document.body.append(backdrop);
+    fill(box, close);
+    return close;
+}
+
 /** A small confirm / notice dialog drawn by Shutcord itself, so it never depends on Discord's own modals. Resolves true on confirm. */
 export function shutDialog({ title, body, confirmText = "OK", cancelText = "Cancel" }: DialogOptions): Promise<boolean> {
     return new Promise(resolve => {
-        if (!document.getElementById(STYLE_ID)) {
-            const style = document.createElement("style");
-            style.id = STYLE_ID;
-            style.textContent = CSS;
-            document.head.append(style);
-        }
+        ensureStyle();
 
         const backdrop = document.createElement("div");
         backdrop.className = "sc-dialog-backdrop";

@@ -172,7 +172,8 @@ html[data-sc-motion="off"] * { transition: none !important; animation: none !imp
 [class*="wrapper_"][role="img"][style*="--sc-ring"]:not([class*="clickable_"] > *):hover { box-shadow: 0 0 0 2px var(--sc-ring); }
 
 /* ---------- custom status: the colour, icon and name someone picked on the Shutcord website replace the status dot ---------- */
-[class*="wrapper_"][role="img"][data-sc-status] { position: relative; }
+[class*="wrapper_"][role="img"][data-sc-status] { position: relative; overflow: visible !important; }
+[class*="avatar"]:has(> [class*="wrapper_"][role="img"][data-sc-status]), [class*="avatar"]:has([class*="wrapper_"][role="img"][data-sc-status]) { overflow: visible !important; }
 [class*="wrapper_"][role="img"][data-sc-status] svg rect[mask] { opacity: 0; }
 [class*="wrapper_"][role="img"][data-sc-status]::after {
     content: "";
