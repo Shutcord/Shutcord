@@ -490,7 +490,7 @@ function hideDotTip() {
 const DOT_SEL = '[class*="wrapper_"][role="img"][data-sc-dot]';
 // only dots on the full profile or the profile popup get Shutcord's tooltip, lists keep Discord's own
 const PROFILE_SEL = '[class*="userPopout"], [class*="userProfile"], [class*="profilePopout"], [class*="editingPanelEnabled_"], [role="dialog"]';
-const PROFILE_DOT_SEL = PROFILE_SEL.split(", ").map(p => `${p} ${DOT_SEL}`).join(", ");
+let tipRoot: Element | null = null;
 let tipFrame = 0;
 let tipX = 0;
 let tipY = 0;
@@ -498,8 +498,9 @@ let tipY = 0;
 /** Finds the dot under the pointer from geometry alone, so overlays and Discord's own hover areas do not matter */
 function dotUnderPointer(x: number, y: number) {
     let best: { el: HTMLElement; cx: number; cy: number; r: number; dist: number; } | undefined;
-    // only dots inside a profile are looked at, so most of the time this finds nothing and reads no layout at all
-    for (const w of document.querySelectorAll<HTMLElement>(PROFILE_DOT_SEL)) {
+    // only the dots inside the profile under the pointer are looked at, never the whole page
+    if (!tipRoot?.isConnected) return undefined;
+    for (const w of tipRoot.querySelectorAll<HTMLElement>(DOT_SEL)) {
         const r = w.getBoundingClientRect();
         if (!r.width || x < r.left - 14 || x > r.right + 14 || y < r.top - 14 || y > r.bottom + 14) continue;
         const cs = getComputedStyle(w, "::after");
@@ -540,6 +541,12 @@ function onDotOut(e: MouseEvent) {
 function onDotMove(e: MouseEvent) {
     // never measure while the pointer is in one of Shutcord's own popups, they restyle every frame
     if ((e.target as Element | null)?.closest?.(".sc-cp, .sc-dialog")) {
+        if (dotTip) hideDotTip();
+        return;
+    }
+    // not inside a profile: nothing to do, and the page is not searched at all
+    tipRoot = (e.target as Element | null)?.closest?.(PROFILE_SEL) ?? null;
+    if (!tipRoot) {
         if (dotTip) hideDotTip();
         return;
     }
