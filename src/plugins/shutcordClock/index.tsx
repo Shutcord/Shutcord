@@ -19,7 +19,6 @@
 import { Heading } from "@components/Heading";
 import { definePluginSettings } from "@api/Settings";
 import { ColorField } from "@utils/ColorField";
-import { coalesce } from "@utils/colorPicker";
 import { Devs } from "@utils/constants";
 import { Corner, createPill, placePill } from "@utils/sheet";
 import definePlugin, { OptionType } from "@utils/types";
@@ -69,7 +68,7 @@ function color(v: string, fallback: string) {
 /** Position, size, shape and colours all live here so a setting change just calls it again */
 function layout() {
     if (!pill) return;
-    const { corner, size, coverTitle, shape, textColor, bgColor, bgOpacity, borderColor, borderWidth, font, shadow, offset } = settings.store;
+    const { corner, size, coverTitle, shape, textColor, bgColor, bgOpacity, borderColor, borderWidth, font, shadow, offset } = { ...settings.store, ...preview };
     placePill(pill, corner as Corner);
 
     // placePill uses a fixed 12px edge gap, move it by the offset setting instead
@@ -136,14 +135,15 @@ function layout() {
 
 const DEFAULTS = { textColor: "#e4e4e7", bgColor: "#18181b", borderColor: "#ffffff1a" } as const;
 
-const layoutSoon = coalesce(() => layout());
+// a colour being dragged in the picker shows on the clock before it is saved
+let preview: Partial<Record<"textColor" | "bgColor" | "borderColor", string>> = {};
 
 function ClockColor({ name, label, alpha }: { name: keyof typeof DEFAULTS; label: string; alpha?: boolean; }) {
     const value = settings.use([name])[name] || DEFAULTS[name];
     return (
         <section style={{ marginBottom: 12 }}>
             <Heading>{label}</Heading>
-            <ColorField value={value} alpha={alpha} onChange={v => { settings.store[name] = v; layoutSoon(); }} />
+            <ColorField value={value} alpha={alpha} onPreview={v => { preview = { [name]: v }; layout(); }} onChange={v => { settings.store[name] = v; preview = {}; layout(); }} />
         </section>
     );
 }

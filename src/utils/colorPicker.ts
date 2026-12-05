@@ -141,13 +141,15 @@ const MODES: Mode[] = ["HEX", "RGB", "HSL"];
  * Shutcord's colour popup: a colour square, hue and (optionally) opacity bars, an eyedropper, HEX, RGB and HSL boxes,
  * presets and the colours you used last. onChange fires at most once per frame while you drag. Returns a function that closes it.
  */
-export function openColorPopup(anchor: HTMLElement, initial: string, onChange: (hex: string) => void, opts: { alpha?: boolean; } = {}) {
+export function openColorPopup(anchor: HTMLElement, initial: string, onChange: (hex: string) => void, opts: { alpha?: boolean; /** called every frame while dragging, with no saving; onChange then comes once when you let go */ onPreview?: (hex: string) => void; } = {}) {
     ensureColorStyle();
     const alpha = !!opts.alpha;
     const c = fromHex(initial);
     const start = toHex(c, alpha);
     let mode: Mode = "HEX";
     let touched = false;
+    let dragging = false;
+    let previewFrame = 0;
     let last = start;
 
     const pop = document.createElement("div");
@@ -183,8 +185,17 @@ ${"EyeDropper" in window ? `<button type="button" class="sc-cp-btn" data-act="dr
         sentAt = performance.now();
         onChange(hex);
     };
+    const preview = () => {
+        previewFrame = 0;
+        opts.onPreview?.(toHex(c, alpha));
+    };
     const emit = () => {
         touched = true;
+        if (opts.onPreview) {
+            if (!previewFrame) previewFrame = requestAnimationFrame(preview);
+            // while a bar is held only the preview runs: the colour is saved once, on release
+            if (dragging) return;
+        }
         if (timer) return;
         const wait = Math.max(0, EVERY - (performance.now() - sentAt));
         timer = setTimeout(flush, wait);
@@ -263,9 +274,10 @@ ${"EyeDropper" in window ? `<button type="button" class="sc-cp-btn" data-act="dr
         if (send) emit();
     };
 
-    drag(area, (x, y) => { c.s = x; c.v = 1 - y; paint(true); }, flush);
-    drag(hue, x => { c.h = x * 360; paint(true); }, flush);
-    if (bar) drag(bar, x => { c.a = x; paint(true); }, flush);
+    const endDrag = () => { dragging = false; flush(); };
+    drag(area, (x, y) => { dragging = true; c.s = x; c.v = 1 - y; paint(true); }, endDrag);
+    drag(hue, x => { dragging = true; c.h = x * 360; paint(true); }, endDrag);
+    if (bar) drag(bar, x => { dragging = true; c.a = x; paint(true); }, endDrag);
 
     // keyboard: arrows nudge, shift makes it bigger
     pop.addEventListener("keyup", flush);
@@ -342,6 +354,7 @@ ${"EyeDropper" in window ? `<button type="button" class="sc-cp-btn" data-act="dr
         if (closed) return;
         closed = true;
         clearTimeout(timer);
+        cancelAnimationFrame(previewFrame);
         document.removeEventListener("mousedown", outside, true);
         document.removeEventListener("keydown", onKey, true);
         removeEventListener("resize", place);

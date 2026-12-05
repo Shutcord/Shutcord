@@ -24,7 +24,6 @@ import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { openPluginModal } from "@components/settings/tabs/plugins/PluginModal";
 import { ColorField } from "@utils/ColorField";
-import { coalesce } from "@utils/colorPicker";
 import { Devs } from "@utils/constants";
 import { createAndAppendStyle } from "@utils/css";
 import { createSheet } from "@utils/sheet";
@@ -783,16 +782,21 @@ const apply = () => applyAll();
 const renamed = () => { restoreText(); applyAll(); };
 
 
-// the accent is applied once per frame while the picker is dragged
-const applySoon = coalesce(() => apply());
-
 function AccentPicker() {
     const { accent } = settings.use(["accent"]);
     return (
         <section>
             <Heading>Accent colour</Heading>
             <Paragraph>Used for the focus ring, text selection and scrollbar hover</Paragraph>
-            <ColorField value={hex(accent, "#8ea2ff")} onChange={value => { settings.store.accent = value; applySoon(); }} />
+            <ColorField
+                value={hex(accent, "#8ea2ff")}
+                onPreview={value => document.documentElement.style.setProperty("--sc-accent", value)}
+                onChange={value => {
+                    settings.store.accent = value;
+                    apply();
+                    document.documentElement.style.removeProperty("--sc-accent");
+                }}
+            />
         </section>
     );
 }
