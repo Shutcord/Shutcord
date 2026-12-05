@@ -24,7 +24,6 @@ import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { openPluginModal } from "@components/settings/tabs/plugins/PluginModal";
 import { ColorField } from "@utils/ColorField";
-import { openColorPopup } from "@utils/colorPicker";
 import { Devs } from "@utils/constants";
 import { createAndAppendStyle } from "@utils/css";
 import { createSheet } from "@utils/sheet";
@@ -182,7 +181,6 @@ function applyVars() {
     root.dataset.scMotion = s.animations ? "on" : "off";
     root.dataset.scFx = s.effects;
     root.dataset.scDots = s.editDots ? "on" : "off";
-    root.dataset.scPickers = s.stylePickers ? "on" : "off";
     root.dataset.scDrawer = s.editorDrawer ? "on" : "off";
 }
 
@@ -323,17 +321,32 @@ function placeToggle(layout: HTMLElement, button: HTMLElement) {
         return;
     }
     button.style.display = "";
+    // fade with the profile when Discord closes it
+    let opacity = 1;
+    for (let el: HTMLElement | null = layout, i = 0; el && i < 8; el = el.parentElement, i++) opacity *= Number(getComputedStyle(el).opacity);
+    button.style.opacity = String(opacity);
+    button.style.pointerEvents = opacity < 0.5 ? "none" : "";
     button.style.left = `${Math.round((open ? r.right : r.left) - 40)}px`;
     button.style.top = `${Math.round(r.top + (open ? 9 : 12))}px`;
 }
 
-function followToggle(layout: HTMLElement, button: HTMLElement, ms: number) {
-    const until = performance.now() + ms;
-    const tick = () => {
-        placeToggle(layout, button);
-        if (performance.now() < until && button.isConnected) requestAnimationFrame(tick);
-    };
-    tick();
+// one loop keeps every button on its profile every frame, so it opens, slides and closes together with it
+let toggleFrame = 0;
+
+function toggleLoop() {
+    toggleFrame = 0;
+    for (const [layout, button] of editorToggles) {
+        if (!layout.isConnected) {
+            button.remove();
+            editorToggles.delete(layout);
+        } else placeToggle(layout, button);
+    }
+    if (editorToggles.size) toggleFrame = requestAnimationFrame(toggleLoop);
+}
+
+function followToggle(layout: HTMLElement, button: HTMLElement, _ms?: number) {
+    placeToggle(layout, button);
+    if (!toggleFrame) toggleFrame = requestAnimationFrame(toggleLoop);
 }
 
 function addEditorToggle(layout: HTMLElement) {
@@ -517,23 +530,6 @@ function showDotTip() {
     if (dotTip.textContent !== text) dotTip.textContent = text;
     dotTip.style.left = `${Math.min(Math.max(hit.cx, 60), innerWidth - 60)}px`;
     dotTip.style.top = `${hit.cy - hit.r - 8}px`;
-}
-
-// Discord opens the browser's white colour picker from a hidden colour input; Shutcord opens its own popup instead and feeds the choice back
-const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-
-function onColorClick(e: MouseEvent) {
-    const input = e.target;
-    if (!settings.store.stylePickers || !(input instanceof HTMLInputElement) || input.type !== "color") return;
-    e.preventDefault();
-    e.stopPropagation();
-    const own = input.getBoundingClientRect();
-    const anchor = own.width > 4 && own.height > 4 ? input : input.parentElement ?? input;
-    openColorPopup(anchor, input.value || "#5865f2", hex => {
-        nativeValue?.call(input, hex);
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-        input.dispatchEvent(new Event("change", { bubbles: true }));
-    });
 }
 
 function onDotOut(e: MouseEvent) {
@@ -967,12 +963,6 @@ const settings = definePluginSettings({
         description: "Pressing your picture in the bottom left steps through your statuses (online, idle, do not disturb, invisible)",
         default: true
     },
-    stylePickers: {
-        type: OptionType.BOOLEAN,
-        description: "Use Shutcord's colour picker wherever Discord asks for a colour (profile theme, roles, and so on)",
-        default: true,
-        onChange: apply
-    },
     hideMembers: { type: OptionType.BOOLEAN, description: "Hide the member list", default: false, onChange: apply },
     hideServerList: { type: OptionType.BOOLEAN, description: "Hide the server list", default: false, onChange: apply },
     hideChannelList: { type: OptionType.BOOLEAN, description: "Hide the channel list", default: false, onChange: apply },
@@ -1002,7 +992,6 @@ export default definePlugin({
         document.addEventListener("click", onAvatarClick, true);
         document.addEventListener("mousemove", onDotMove, true);
         document.addEventListener("mouseout", onDotOut, true);
-        document.addEventListener("click", onColorClick, true);
         lastOwnStatus = PresenceStore.getStatus(UserStore.getCurrentUser()?.id);
         PresenceStore.addChangeListener(onPresence);
         document.addEventListener("mouseover", onPeek, true);
@@ -1070,7 +1059,6 @@ export default definePlugin({
         maskObserver = undefined;
         document.removeEventListener("mousemove", onDotMove, true);
         document.removeEventListener("mouseout", onDotOut, true);
-        document.removeEventListener("click", onColorClick, true);
         cancelAnimationFrame(tipFrame);
         hideDotTip();
         PresenceStore.removeChangeListener(onPresence);
@@ -1084,6 +1072,8 @@ export default definePlugin({
         editorObserver?.disconnect();
         editorObserver = undefined;
         document.querySelectorAll("[data-sc-editor-toggle]").forEach(e => e.remove());
+        cancelAnimationFrame(toggleFrame);
+        toggleFrame = 0;
         editorToggles.clear();
         document.querySelectorAll(EDITOR).forEach(e => e.removeAttribute("data-sc-editor"));
         menuObserver?.disconnect();
@@ -1115,7 +1105,6 @@ export default definePlugin({
         delete d.scMotion;
         delete d.scFx;
         delete d.scDots;
-        delete d.scPickers;
         delete d.scDrawer;
     }
 });
