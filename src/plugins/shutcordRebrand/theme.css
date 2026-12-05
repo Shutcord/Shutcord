@@ -290,10 +290,9 @@ html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > aside[class*="editin
     bottom: 0;
     left: 0;
     height: auto !important;
-    /* the slot is 242px wide, the drawer is 12px narrower so it floats a little apart from the card */
-    width: 230px !important;
-    min-width: 230px !important;
-    max-width: 230px !important;
+    width: 242px !important;
+    min-width: 242px !important;
+    max-width: 242px !important;
     box-sizing: border-box !important;
     background: var(--sc-bg-2) !important;
     border: 1px solid var(--sc-line);
@@ -315,7 +314,8 @@ html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"] {
     transform: translateX(-121px);
     transition: transform .4s var(--sc-ease, cubic-bezier(.2, .8, .2, 1));
 }
-html[data-sc-drawer="on"] [class*="editingPanelEnabled_"][data-sc-editor="open"] > [class*="outer_"] { transform: none; }
+/* open: the card steps 12px away from the drawer so the two are a little apart */
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"][data-sc-editor="open"] > [class*="outer_"] { transform: translateX(12px); }
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"],
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"] :is([class*="inner_"], [class*="backgroundImage_"], [class*="scrim_"]) { border-radius: 16px !important; }
 
@@ -333,7 +333,7 @@ html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] [class*="modalHeaderBu
     transform: translateX(-121px);
     transition: transform .4s var(--sc-ease, cubic-bezier(.2, .8, .2, 1));
 }
-html[data-sc-drawer="on"] [class*="editingPanelEnabled_"][data-sc-editor="open"] [class*="modalHeaderButtons_"] { transform: none; }
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"][data-sc-editor="open"] [class*="modalHeaderButtons_"] { transform: translateX(12px); }
 
 [data-sc-editor-toggle] { display: none; }
 html[data-sc-drawer="on"] [data-sc-editor-toggle] {
