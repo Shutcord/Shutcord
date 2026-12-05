@@ -124,11 +124,26 @@ function drag(el: HTMLElement, fn: (x: number, y: number) => void, onEnd?: () =>
         e.preventDefault();
         el.focus({ preventScroll: true });
         el.setPointerCapture(e.pointerId);
-        let box = el.getBoundingClientRect();
-        const move = (ev: PointerEvent) => fn(clamp((ev.clientX - box.left) / box.width), clamp((ev.clientY - box.top) / box.height));
+        const box = el.getBoundingClientRect();
+        // pointer events can arrive far faster than frames are drawn: keep the newest and paint once per frame
+        let x = 0;
+        let y = 0;
+        let frame = 0;
+        const paint = () => { frame = 0; fn(x, y); };
+        const move = (ev: PointerEvent) => {
+            x = clamp((ev.clientX - box.left) / box.width);
+            y = clamp((ev.clientY - box.top) / box.height);
+            if (!frame) frame = requestAnimationFrame(paint);
+        };
         move(e);
         el.addEventListener("pointermove", move);
-        const end = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", end); el.removeEventListener("pointercancel", end); onEnd?.(); };
+        const end = () => {
+            el.removeEventListener("pointermove", move);
+            el.removeEventListener("pointerup", end);
+            el.removeEventListener("pointercancel", end);
+            if (frame) { cancelAnimationFrame(frame); paint(); }
+            onEnd?.();
+        };
         el.addEventListener("pointerup", end);
         el.addEventListener("pointercancel", end);
     });

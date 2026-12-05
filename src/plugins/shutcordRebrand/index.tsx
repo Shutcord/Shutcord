@@ -790,11 +790,9 @@ function AccentPicker() {
             <Paragraph>Used for the focus ring, text selection and scrollbar hover</Paragraph>
             <ColorField
                 value={hex(accent, "#8ea2ff")}
-                onPreview={value => document.documentElement.style.setProperty("--sc-accent", value)}
                 onChange={value => {
                     settings.store.accent = value;
                     apply();
-                    document.documentElement.style.removeProperty("--sc-accent");
                 }}
             />
         </section>
