@@ -118,7 +118,7 @@ function pushRecent(hex: string) {
     } catch { /* storage can be blocked */ }
 }
 
-function drag(el: HTMLElement, fn: (x: number, y: number) => void) {
+function drag(el: HTMLElement, fn: (x: number, y: number) => void, onEnd?: () => void) {
     el.addEventListener("pointerdown", e => {
         if (e.button !== 0) return;
         e.preventDefault();
@@ -128,7 +128,7 @@ function drag(el: HTMLElement, fn: (x: number, y: number) => void) {
         const move = (ev: PointerEvent) => fn(clamp((ev.clientX - box.left) / box.width), clamp((ev.clientY - box.top) / box.height));
         move(e);
         el.addEventListener("pointermove", move);
-        const end = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", end); el.removeEventListener("pointercancel", end); };
+        const end = () => { el.removeEventListener("pointermove", move); el.removeEventListener("pointerup", end); el.removeEventListener("pointercancel", end); onEnd?.(); };
         el.addEventListener("pointerup", end);
         el.addEventListener("pointercancel", end);
     });
@@ -166,19 +166,28 @@ ${"EyeDropper" in window ? `<button type="button" class="sc-cp-btn" data-act="dr
     const area = q(".sc-cp-area"), hue = q(".sc-cp-hue"), prev = q(".sc-cp-prev"), fields = q(".sc-cp-fields"), modeBtn = q(".sc-cp-mode");
     const bar = pop.querySelector<HTMLElement>(".sc-cp-alpha");
     const thumb = (el: HTMLElement) => el.firstElementChild as HTMLElement;
+    let areaW = 244;
+    let areaH = 150;
 
-    // the app is told about a colour at most once per frame
-    let pending = false;
+    // Saving a setting writes all of Shutcord's settings, so while dragging the app hears about a colour a few times a second,
+    // and always gets the final one the moment you let go
+    const EVERY = 120;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let sentAt = 0;
     const flush = () => {
-        pending = false;
+        clearTimeout(timer);
+        timer = undefined;
         const hex = toHex(c, alpha);
         if (hex === last) return;
         last = hex;
+        sentAt = performance.now();
         onChange(hex);
     };
     const emit = () => {
         touched = true;
-        if (!pending) { pending = true; requestAnimationFrame(flush); }
+        if (timer) return;
+        const wait = Math.max(0, EVERY - (performance.now() - sentAt));
+        timer = setTimeout(flush, wait);
     };
 
     let inputs: HTMLInputElement[] = [];
@@ -231,8 +240,7 @@ ${"EyeDropper" in window ? `<button type="button" class="sc-cp-btn" data-act="dr
     const paint = (send: boolean, skip?: HTMLInputElement) => {
         const hex = toHex(c, alpha);
         area.style.backgroundColor = `hsl(${c.h} 100% 50%)`;
-        const bounds = area.getBoundingClientRect();
-        const w = bounds.width || area.offsetWidth, h = bounds.height || area.offsetHeight;
+        const w = areaW, h = areaH;
         const at = thumb(area);
         at.style.transform = `translate(${c.s * w}px, ${(1 - c.v) * h}px)`;
         at.style.background = toHex(c, false);
@@ -245,7 +253,6 @@ ${"EyeDropper" in window ? `<button type="button" class="sc-cp-btn" data-act="dr
             bt.style.left = `${c.a * 100}%`;
             bt.style.background = toHex({ ...c, a: 1 }, false);
         }
-        pop.style.setProperty("--sc-cp-now", hex);
         prev.style.setProperty("--sc-cp-now", hex);
         const rgb = rgbOf(c);
         const values = mode === "HEX" ? [hex] : mode === "RGB" ? rgb.map(String) : hslOf(c).map(String);
@@ -256,11 +263,12 @@ ${"EyeDropper" in window ? `<button type="button" class="sc-cp-btn" data-act="dr
         if (send) emit();
     };
 
-    drag(area, (x, y) => { c.s = x; c.v = 1 - y; paint(true); });
-    drag(hue, x => { c.h = x * 360; paint(true); });
-    if (bar) drag(bar, x => { c.a = x; paint(true); });
+    drag(area, (x, y) => { c.s = x; c.v = 1 - y; paint(true); }, flush);
+    drag(hue, x => { c.h = x * 360; paint(true); }, flush);
+    if (bar) drag(bar, x => { c.a = x; paint(true); }, flush);
 
     // keyboard: arrows nudge, shift makes it bigger
+    pop.addEventListener("keyup", flush);
     area.addEventListener("keydown", e => {
         const d = e.shiftKey ? 0.1 : 0.01;
         if (e.key === "ArrowLeft") c.s = clamp(c.s - d);
@@ -325,12 +333,15 @@ ${"EyeDropper" in window ? `<button type="button" class="sc-cp-btn" data-act="dr
         pop.style.top = `${a.bottom + 8 + h > innerHeight ? Math.max(8, a.top - h - 8) : a.bottom + 8}px`;
     };
     place();
+    areaW = area.offsetWidth || areaW;
+    areaH = area.offsetHeight || areaH;
     showFields();
 
     let closed = false;
     const close = () => {
         if (closed) return;
         closed = true;
+        clearTimeout(timer);
         document.removeEventListener("mousedown", outside, true);
         document.removeEventListener("keydown", onKey, true);
         removeEventListener("resize", place);
