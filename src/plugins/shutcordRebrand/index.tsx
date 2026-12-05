@@ -473,6 +473,8 @@ function hideDotTip() {
 }
 
 const DOT_SEL = '[class*="wrapper_"][role="img"][data-sc-dot]';
+// only dots on the full profile or the profile popup get Shutcord's tooltip, lists keep Discord's own
+const PROFILE_SEL = '[class*="userPopout"], [class*="userProfile"], [class*="profilePopout"], [class*="editingPanelEnabled_"], [role="dialog"]';
 let tipFrame = 0;
 let tipX = 0;
 let tipY = 0;
@@ -482,6 +484,7 @@ function dotUnderPointer(x: number, y: number) {
     let best: { el: HTMLElement; cx: number; cy: number; r: number; dist: number; } | undefined;
     for (const w of document.querySelectorAll<HTMLElement>(DOT_SEL)) {
         const r = w.getBoundingClientRect();
+        if (!w.closest(PROFILE_SEL)) continue;
         if (!r.width || x < r.left - 14 || x > r.right + 14 || y < r.top - 14 || y > r.bottom + 14) continue;
         const cs = getComputedStyle(w, "::after");
         const size = parseFloat(cs.width) || Math.min(22, Math.max(10, r.width * 0.34));
