@@ -174,9 +174,15 @@ function applyVars() {
     if (s.bannerHole === "none") css += "[class*='banner_']{-webkit-mask-image:none !important;mask-image:none !important;}";
     else if (s.avatarShape !== "default") css += "[class*='banner_'][class*='fill_']:not([data-sc-bn]){-webkit-mask-image:none !important;mask-image:none !important;}";
     if (s.flatStatus) css += "svg[class*='mask_'] > circle[fill='black']{display:none !important;}";
+    // the custom status bubble on profiles; empty colours leave the look of the chosen style alone
+    css += `:root{--sc-bb-r:${s.bubbleRadius}px;--sc-bb-o:${s.bubbleOpacity}%;--sc-bb-fs:${({ small: 12, normal: 14, large: 16 } as Record<string, number>)[s.bubbleSize] ?? 14}px;`
+        + (/^#[0-9a-f]{6}$/i.test(s.bubbleBg) ? `--sc-bb-bgc:${s.bubbleBg};` : "")
+        + (/^#[0-9a-f]{6}$/i.test(s.bubbleFg) ? `--sc-bb-fgc:${s.bubbleFg};` : "") + "}";
     vars.textContent = css;
 
     const root = document.documentElement;
+    root.dataset.scBubble = s.bubbleStyle;
+    root.dataset.scBubbleMotion = s.bubbleMotion;
     root.dataset.scPopup = s.popup;
     root.dataset.scMotion = s.animations ? "on" : "off";
     root.dataset.scFx = s.effects;
@@ -795,6 +801,25 @@ const apply = () => applyAll();
 const renamed = () => { restoreText(); applyAll(); };
 
 
+function BubbleColors() {
+    const { bubbleBg, bubbleFg } = settings.use(["bubbleBg", "bubbleFg"]);
+    const row = (label: string, key: "bubbleBg" | "bubbleFg", value: string, fallback: string) => (
+        <section style={{ marginBottom: 12 }}>
+            <Heading>{label}</Heading>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <ColorField value={hex(value, fallback)} onChange={v => { settings.store[key] = v; apply(); }} />
+                {value && <button type="button" className="sc-cf-ic" style={{ width: "auto", padding: "0 12px", font: "600 13px var(--font-primary)" }} onClick={() => { settings.store[key] = ""; apply(); }}>Auto</button>}
+            </div>
+        </section>
+    );
+    return (
+        <>
+            {row("Bubble fill", "bubbleBg", bubbleBg, "#1c1c20")}
+            {row("Bubble text", "bubbleFg", bubbleFg, "#e4e4e7")}
+        </>
+    );
+}
+
 function AccentPicker() {
     const { accent } = settings.use(["accent"]);
     return (
@@ -926,6 +951,60 @@ const settings = definePluginSettings({
         description: "Hide the Quest promo above your user card unless you are running a quest",
         default: true,
         onChange: apply
+    },
+    bubbleStyle: {
+        type: OptionType.SELECT,
+        description: "Custom status bubble on profiles: the look of the bubble next to the avatar",
+        options: [
+            { label: "Discord's own", value: "default", default: true },
+            { label: "Flat", value: "flat" },
+            { label: "Outline", value: "outline" },
+            { label: "Glass", value: "glass" },
+            { label: "Accent", value: "accent" }
+        ],
+        onChange: apply
+    },
+    bubbleRadius: {
+        type: OptionType.SLIDER,
+        description: "Bubble corner roundness",
+        markers: [0, 4, 8, 12, 16, 20, 24],
+        default: 14,
+        stickToMarkers: false,
+        onChange: apply
+    },
+    bubbleOpacity: {
+        type: OptionType.SLIDER,
+        description: "Bubble fill opacity",
+        markers: [20, 40, 60, 80, 100],
+        default: 100,
+        stickToMarkers: false,
+        onChange: apply
+    },
+    bubbleSize: {
+        type: OptionType.SELECT,
+        description: "Bubble text size",
+        options: [
+            { label: "Small", value: "small" },
+            { label: "Normal", value: "normal", default: true },
+            { label: "Large", value: "large" }
+        ],
+        onChange: apply
+    },
+    bubbleMotion: {
+        type: OptionType.SELECT,
+        description: "Bubble motion",
+        options: [
+            { label: "None", value: "none", default: true },
+            { label: "Float gently", value: "float" },
+            { label: "Pop in", value: "pop" }
+        ],
+        onChange: apply
+    },
+    bubbleBg: { type: OptionType.STRING, description: "", default: "", hidden: true },
+    bubbleFg: { type: OptionType.STRING, description: "", default: "", hidden: true },
+    bubbleColors: {
+        type: OptionType.COMPONENT,
+        component: BubbleColors
     },
     avatarShape: {
         type: OptionType.SELECT,
@@ -1124,6 +1203,8 @@ export default definePlugin({
         delete d.scMotion;
         delete d.scFx;
         delete d.scDots;
+        delete d.scBubble;
+        delete d.scBubbleMotion;
         delete d.scDrawer;
     }
 });

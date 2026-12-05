@@ -414,3 +414,28 @@ html:is([data-sc-fx="full"], [data-sc-fx="subtle"]) [class*="reaction_"]:hover {
 /* while Shutcord shows its own status tooltip, Discord's would only double it */
 html[data-sc-tip] [class*="tooltip_"],
 html[data-sc-tip] [role="tooltip"] { display: none !important; }
+
+/* ---------- custom status bubble on profiles ---------- */
+/* the bubble is the box around the status text: outer > inner > content > statusText */
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) {
+    border: 1px solid var(--sc-bb-line, var(--sc-line)) !important;
+    border-radius: var(--sc-bb-r, 14px) !important;
+    background: color-mix(in srgb, var(--sc-bb-bgc, var(--sc-bb-bg, var(--sc-bg-3))) var(--sc-bb-o, 100%), transparent) !important;
+    box-shadow: none !important;
+    color: var(--sc-bb-fgc, var(--sc-bb-fg, var(--sc-text))) !important;
+}
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"] [class*="statusText_"] {
+    color: var(--sc-bb-fgc, var(--sc-bb-fg, var(--sc-text))) !important;
+    font-size: var(--sc-bb-fs, 14px) !important;
+    line-height: calc(var(--sc-bb-fs, 14px) + 4px) !important;
+}
+html[data-sc-bubble="outline"] { --sc-bb-bg: transparent; --sc-bb-line: var(--sc-accent); }
+html[data-sc-bubble="glass"] { --sc-bb-bg: rgba(14, 14, 16, .55); --sc-bb-line: rgba(255, 255, 255, .12); }
+html[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { backdrop-filter: blur(14px); }
+html[data-sc-bubble="accent"] { --sc-bb-bg: var(--sc-accent); --sc-bb-fg: #0b0b0d; --sc-bb-line: transparent; }
+html[data-sc-bubble="flat"] { --sc-bb-bg: var(--sc-bg-3); }
+
+@keyframes sc-bb-float { 50% { translate: 0 -3px; } }
+@keyframes sc-bb-pop { from { opacity: 0; scale: .85; } }
+html[data-sc-bubble-motion="float"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { animation: sc-bb-float 3.2s ease-in-out infinite; }
+html[data-sc-bubble-motion="pop"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { animation: sc-bb-pop .22s cubic-bezier(.2, .8, .2, 1); }
