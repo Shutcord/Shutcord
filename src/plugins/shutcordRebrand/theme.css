@@ -320,7 +320,8 @@ html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"],
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > [class*="outer_"] :is([class*="inner_"], [class*="backgroundImage_"], [class*="scrim_"]) { border-radius: 16px !important; }
 
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] > * { box-sizing: border-box; max-width: 100%; }
-html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] :is([class*="scroller_"], [class*="content_"]) { padding-right: 16px !important; box-sizing: border-box; }
+/* only the drawer's own scroll area gets the right padding, not the tiles inside it (their inner boxes are also called content_) */
+html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] > aside[class*="editingPanel_"] :is([class*="scroller_"], [class*="content_"]):not(:is([class*="group_"], [class*="tile_"]) *, [class*="group_"], [class*="tile_"]) { padding-right: 16px !important; box-sizing: border-box; }
 
 html[data-sc-drawer="on"] [class*="editingPanelEnabled_"] { position: relative; }
 
