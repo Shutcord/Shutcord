@@ -24,6 +24,7 @@ import { Heading } from "@components/Heading";
 import { Paragraph } from "@components/Paragraph";
 import { openPluginModal } from "@components/settings/tabs/plugins/PluginModal";
 import { ColorField } from "@utils/ColorField";
+import { openColorPopup } from "@utils/colorPicker";
 import { Devs } from "@utils/constants";
 import { createAndAppendStyle } from "@utils/css";
 import { createSheet } from "@utils/sheet";
@@ -517,6 +518,23 @@ function showDotTip() {
     dotTip.style.top = `${hit.cy - hit.r - 8}px`;
 }
 
+// Discord opens the browser's white colour picker from a hidden colour input; Shutcord opens its own popup instead and feeds the choice back
+const nativeValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+
+function onColorClick(e: MouseEvent) {
+    const input = e.target;
+    if (!settings.store.stylePickers || !(input instanceof HTMLInputElement) || input.type !== "color") return;
+    e.preventDefault();
+    e.stopPropagation();
+    const own = input.getBoundingClientRect();
+    const anchor = own.width > 4 && own.height > 4 ? input : input.parentElement ?? input;
+    openColorPopup(anchor, input.value || "#5865f2", hex => {
+        nativeValue?.call(input, hex);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+}
+
 function onDotOut(e: MouseEvent) {
     if (!e.relatedTarget) hideDotTip();
 }
@@ -948,6 +966,11 @@ const settings = definePluginSettings({
         description: "Pressing your picture in the bottom left steps through your statuses (online, idle, do not disturb, invisible)",
         default: true
     },
+    stylePickers: {
+        type: OptionType.BOOLEAN,
+        description: "Use Shutcord's colour picker wherever Discord asks for a colour (profile theme, roles, and so on)",
+        default: true
+    },
     hideMembers: { type: OptionType.BOOLEAN, description: "Hide the member list", default: false, onChange: apply },
     hideServerList: { type: OptionType.BOOLEAN, description: "Hide the server list", default: false, onChange: apply },
     hideChannelList: { type: OptionType.BOOLEAN, description: "Hide the channel list", default: false, onChange: apply },
@@ -977,6 +1000,7 @@ export default definePlugin({
         document.addEventListener("click", onAvatarClick, true);
         document.addEventListener("mousemove", onDotMove, true);
         document.addEventListener("mouseout", onDotOut, true);
+        document.addEventListener("click", onColorClick, true);
         lastOwnStatus = PresenceStore.getStatus(UserStore.getCurrentUser()?.id);
         PresenceStore.addChangeListener(onPresence);
         document.addEventListener("mouseover", onPeek, true);
@@ -1044,6 +1068,7 @@ export default definePlugin({
         maskObserver = undefined;
         document.removeEventListener("mousemove", onDotMove, true);
         document.removeEventListener("mouseout", onDotOut, true);
+        document.removeEventListener("click", onColorClick, true);
         cancelAnimationFrame(tipFrame);
         hideDotTip();
         PresenceStore.removeChangeListener(onPresence);
