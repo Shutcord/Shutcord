@@ -408,3 +408,7 @@ html:is([data-sc-fx="full"], [data-sc-fx="subtle"]) [class*="reaction_"]:hover {
     white-space: nowrap;
     pointer-events: none;
 }
+
+/* while Shutcord shows its own status tooltip, Discord's would only double it */
+html[data-sc-tip] [class*="tooltip_"],
+html[data-sc-tip] [role="tooltip"] { display: none !important; }
