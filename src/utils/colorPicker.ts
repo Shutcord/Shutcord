@@ -10,7 +10,7 @@ export const COLOR_PRESETS = ["#ef4444", "#f97316", "#fbbf24", "#34d399", "#22d3
 const RECENT_KEY = "Shutcord_recentColors";
 const STYLE_ID = "sc-cp-style";
 const CSS = `
-.sc-cp { position: fixed; z-index: 100002; box-sizing: border-box; width: 268px; padding: 12px; border: 1px solid var(--sc-line, rgba(255,255,255,.1)); border-radius: 14px; background: var(--sc-bg-2, #161618); color: var(--sc-text, #e4e4e7); font-family: var(--font-primary, sans-serif); box-shadow: 0 18px 48px rgba(0,0,0,.55); animation: sc-cp-pop .14s cubic-bezier(.2,.8,.2,1); user-select: none; -webkit-user-select: none; }
+.sc-cp { position: fixed; z-index: 100002; contain: layout style paint; isolation: isolate; box-sizing: border-box; width: 268px; padding: 12px; border: 1px solid var(--sc-line, rgba(255,255,255,.1)); border-radius: 14px; background: var(--sc-bg-2, #161618); color: var(--sc-text, #e4e4e7); font-family: var(--font-primary, sans-serif); box-shadow: 0 18px 48px rgba(0,0,0,.55); animation: sc-cp-pop .14s cubic-bezier(.2,.8,.2,1); user-select: none; -webkit-user-select: none; }
 @keyframes sc-cp-pop { from { opacity: 0; transform: translateY(4px) scale(.98); } }
 .sc-cp * { box-sizing: border-box; }
 .sc-cp-area { position: relative; height: 150px; border-radius: 10px; cursor: crosshair; touch-action: none; outline: none; background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent); }
@@ -136,7 +136,7 @@ function drag(el: HTMLElement, fn: (x: number, y: number) => void, onEnd?: () =>
             if (!frame) frame = requestAnimationFrame(paint);
         };
         move(e);
-        el.addEventListener("pointermove", move);
+        el.addEventListener("pointermove", move, { passive: true });
         const end = () => {
             el.removeEventListener("pointermove", move);
             el.removeEventListener("pointerup", end);
@@ -283,13 +283,14 @@ ${"EyeDropper" in window ? `<button type="button" class="sc-cp-btn" data-act="dr
         const rgb = rgbOf(c);
         const values = mode === "HEX" ? [hex] : mode === "RGB" ? rgb.map(String) : hslOf(c).map(String);
         if (mode !== "HEX" && alpha) values.push(String(Math.round(c.a * 100)));
-        inputs.forEach((input, i) => {
+        // the number boxes catch up when the drag ends, they cost more than they are worth every frame
+        if (!dragging) inputs.forEach((input, i) => {
             if (input !== skip) { input.value = values[i] ?? ""; input.classList.remove("bad"); }
         });
         if (send) emit();
     };
 
-    const endDrag = () => { dragging = false; flush(); };
+    const endDrag = () => { dragging = false; paint(false); flush(); };
     drag(area, (x, y) => { dragging = true; c.s = x; c.v = 1 - y; paint(true); }, endDrag);
     drag(hue, x => { dragging = true; c.h = x * 360; paint(true); }, endDrag);
     if (bar) drag(bar, x => { dragging = true; c.a = x; paint(true); }, endDrag);
