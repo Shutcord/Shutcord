@@ -323,17 +323,32 @@ function placeToggle(layout: HTMLElement, button: HTMLElement) {
         return;
     }
     button.style.display = "";
+    // fade with the profile when Discord closes it
+    let opacity = 1;
+    for (let el: HTMLElement | null = layout, i = 0; el && i < 8; el = el.parentElement, i++) opacity *= Number(getComputedStyle(el).opacity);
+    button.style.opacity = String(opacity);
+    button.style.pointerEvents = opacity < 0.5 ? "none" : "";
     button.style.left = `${Math.round((open ? r.right : r.left) - 40)}px`;
     button.style.top = `${Math.round(r.top + (open ? 9 : 12))}px`;
 }
 
-function followToggle(layout: HTMLElement, button: HTMLElement, ms: number) {
-    const until = performance.now() + ms;
-    const tick = () => {
-        placeToggle(layout, button);
-        if (performance.now() < until && button.isConnected) requestAnimationFrame(tick);
-    };
-    tick();
+// one loop keeps every button on its profile every frame, so it opens, slides and closes together with it
+let toggleFrame = 0;
+
+function toggleLoop() {
+    toggleFrame = 0;
+    for (const [layout, button] of editorToggles) {
+        if (!layout.isConnected) {
+            button.remove();
+            editorToggles.delete(layout);
+        } else placeToggle(layout, button);
+    }
+    if (editorToggles.size) toggleFrame = requestAnimationFrame(toggleLoop);
+}
+
+function followToggle(layout: HTMLElement, button: HTMLElement, _ms?: number) {
+    placeToggle(layout, button);
+    if (!toggleFrame) toggleFrame = requestAnimationFrame(toggleLoop);
 }
 
 function addEditorToggle(layout: HTMLElement) {
@@ -1084,6 +1099,8 @@ export default definePlugin({
         editorObserver?.disconnect();
         editorObserver = undefined;
         document.querySelectorAll("[data-sc-editor-toggle]").forEach(e => e.remove());
+        cancelAnimationFrame(toggleFrame);
+        toggleFrame = 0;
         editorToggles.clear();
         document.querySelectorAll(EDITOR).forEach(e => e.removeAttribute("data-sc-editor"));
         menuObserver?.disconnect();
