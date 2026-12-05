@@ -680,7 +680,7 @@ const STATUS_DOTS: [string, string, string][] = [
 const W = '[class*="wrapper_"][role="img"]';
 const DOT_CSS = `${W}, ${W} > svg, [class*="avatar"]:has(${W}) { overflow: visible !important; }
 ${W}[data-sc-dot] { position: relative; }
-${W}[data-sc-dot] svg rect[mask] { opacity: 0 !important; pointer-events: none !important; }
+${W}[data-sc-dot] svg rect[mask], ${W}[data-sc-dot] > svg > circle[fill="white"] { opacity: 0 !important; pointer-events: none !important; }
 ${W}[data-sc-dot]::after {
     content: ""; position: absolute; right: -3px; bottom: -3px; width: clamp(10px, 34%, 22px); aspect-ratio: 1; pointer-events: none;
     background: var(--sc-st, var(--sc-dot)); -webkit-mask: var(--sc-st-icon, var(--sc-dot-icon)) center / contain no-repeat; mask: var(--sc-st-icon, var(--sc-dot-icon)) center / contain no-repeat;
