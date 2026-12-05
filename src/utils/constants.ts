@@ -1200,6 +1200,11 @@ export const Devs = /* #__PURE__*/ Object.freeze({
 } satisfies Record<string, Dev>);
 
 // iife so #__PURE__ works correctly
+/** Discord IDs that get the Shutcord contributor badge: people who contributed to Shutcord itself, not to Vencord or Equicord */
+export const SHUTCORD_CONTRIBUTOR_IDS: ReadonlySet<string> = new Set([
+    Devs.Shutcord.id.toString()
+]);
+
 export const DevsById = /* #__PURE__*/ (() =>
     Object.freeze(Object.fromEntries(
         Object.entries(Devs)
