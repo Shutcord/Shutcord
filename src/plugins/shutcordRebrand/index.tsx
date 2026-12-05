@@ -182,7 +182,6 @@ function applyVars() {
     root.dataset.scMotion = s.animations ? "on" : "off";
     root.dataset.scFx = s.effects;
     root.dataset.scDots = s.editDots ? "on" : "off";
-    root.dataset.scPickers = s.stylePickers ? "on" : "off";
     root.dataset.scDrawer = s.editorDrawer ? "on" : "off";
 }
 
@@ -985,8 +984,7 @@ const settings = definePluginSettings({
     stylePickers: {
         type: OptionType.BOOLEAN,
         description: "Use Shutcord's colour picker wherever Discord asks for a colour (profile theme, roles, and so on)",
-        default: true,
-        onChange: apply
+        default: true
     },
     hideMembers: { type: OptionType.BOOLEAN, description: "Hide the member list", default: false, onChange: apply },
     hideServerList: { type: OptionType.BOOLEAN, description: "Hide the server list", default: false, onChange: apply },
@@ -1132,7 +1130,6 @@ export default definePlugin({
         delete d.scMotion;
         delete d.scFx;
         delete d.scDots;
-        delete d.scPickers;
         delete d.scDrawer;
     }
 });
