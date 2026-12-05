@@ -19,6 +19,7 @@
 import { Heading } from "@components/Heading";
 import { definePluginSettings } from "@api/Settings";
 import { ColorField } from "@utils/ColorField";
+import { coalesce } from "@utils/colorPicker";
 import { Devs } from "@utils/constants";
 import { Corner, createPill, placePill } from "@utils/sheet";
 import definePlugin, { OptionType } from "@utils/types";
@@ -135,12 +136,14 @@ function layout() {
 
 const DEFAULTS = { textColor: "#e4e4e7", bgColor: "#18181b", borderColor: "#ffffff1a" } as const;
 
+const layoutSoon = coalesce(() => layout());
+
 function ClockColor({ name, label, alpha }: { name: keyof typeof DEFAULTS; label: string; alpha?: boolean; }) {
     const value = settings.use([name])[name] || DEFAULTS[name];
     return (
         <section style={{ marginBottom: 12 }}>
             <Heading>{label}</Heading>
-            <ColorField value={value} alpha={alpha} onChange={v => { settings.store[name] = v; layout(); }} />
+            <ColorField value={value} alpha={alpha} onChange={v => { settings.store[name] = v; layoutSoon(); }} />
         </section>
     );
 }
