@@ -469,32 +469,59 @@ let dotTip: HTMLElement | undefined;
 function hideDotTip() {
     dotTip?.remove();
     dotTip = undefined;
+    delete document.documentElement.dataset.scTip;
 }
 
-function onDotMove(e: MouseEvent) {
-    const DOT = '[class*="wrapper_"][role="img"][data-sc-dot]';
-    let w: HTMLElement | null = null;
-    // profile pictures have overlays above them: look from the pointer up through small containers for the avatar
-    for (let el = e.target as HTMLElement | null, i = 0; el && i < 6 && !w; el = el.parentElement, i++) {
-        if (el.matches?.(DOT)) w = el;
-        else if (el.offsetWidth && el.offsetWidth <= 160) w = el.querySelector<HTMLElement>(DOT);
+const DOT_SEL = '[class*="wrapper_"][role="img"][data-sc-dot]';
+let tipFrame = 0;
+let tipX = 0;
+let tipY = 0;
+
+/** Finds the dot under the pointer from geometry alone, so overlays and Discord's own hover areas do not matter */
+function dotUnderPointer(x: number, y: number) {
+    let best: { el: HTMLElement; cx: number; cy: number; r: number; dist: number; } | undefined;
+    for (const w of document.querySelectorAll<HTMLElement>(DOT_SEL)) {
+        const r = w.getBoundingClientRect();
+        if (!r.width || x < r.left - 14 || x > r.right + 14 || y < r.top - 14 || y > r.bottom + 14) continue;
+        const cs = getComputedStyle(w, "::after");
+        const size = parseFloat(cs.width) || Math.min(22, Math.max(10, r.width * 0.34));
+        const right = parseFloat(cs.right);
+        const bottom = parseFloat(cs.bottom);
+        const cx = r.right - (Number.isFinite(right) ? right : -3) - size / 2;
+        const cy = r.bottom - (Number.isFinite(bottom) ? bottom : -3) - size / 2;
+        const reach = Math.max(size / 2 + 6, 12);
+        const dist = Math.hypot(x - cx, y - cy);
+        if (dist <= reach && (!best || dist < best.dist)) best = { el: w, cx, cy, r: size / 2, dist };
     }
-    if (!w) return hideDotTip();
-    const r = w.getBoundingClientRect();
-    const size = Math.min(22, Math.max(10, r.width * 0.34));
-    const left = r.right + 3 - size;
-    const top = r.bottom + 3 - size;
-    if (e.clientX < left - 3 || e.clientX > left + size + 3 || e.clientY < top - 3 || e.clientY > top + size + 3) return hideDotTip();
+    return best;
+}
+
+function showDotTip() {
+    tipFrame = 0;
+    const hit = dotUnderPointer(tipX, tipY);
+    if (!hit) return hideDotTip();
+    const w = hit.el;
     const text = (settings.store.customStatus ? w.dataset.scTitle : undefined) ?? DOT_LABELS[w.dataset.scDot ?? ""] ?? "";
     if (!text) return hideDotTip();
     if (!dotTip) {
         dotTip = document.createElement("div");
         dotTip.className = "sc-tip";
         document.body.append(dotTip);
+        document.documentElement.dataset.scTip = "on";
     }
     if (dotTip.textContent !== text) dotTip.textContent = text;
-    dotTip.style.left = `${left + size / 2}px`;
-    dotTip.style.top = `${top - 8}px`;
+    dotTip.style.left = `${Math.min(Math.max(hit.cx, 60), innerWidth - 60)}px`;
+    dotTip.style.top = `${hit.cy - hit.r - 8}px`;
+}
+
+function onDotOut(e: MouseEvent) {
+    if (!e.relatedTarget) hideDotTip();
+}
+
+function onDotMove(e: MouseEvent) {
+    tipX = e.clientX;
+    tipY = e.clientY;
+    if (!tipFrame) tipFrame = requestAnimationFrame(showDotTip);
 }
 
 // Discord's own tooltip over a status dot says "Do Not Disturb"; for a custom status it says the custom name instead
@@ -946,6 +973,7 @@ export default definePlugin({
         document.addEventListener("mouseover", onOver, true);
         document.addEventListener("click", onAvatarClick, true);
         document.addEventListener("mousemove", onDotMove, true);
+        document.addEventListener("mouseout", onDotOut, true);
         lastOwnStatus = PresenceStore.getStatus(UserStore.getCurrentUser()?.id);
         PresenceStore.addChangeListener(onPresence);
         document.addEventListener("mouseover", onPeek, true);
@@ -1012,6 +1040,8 @@ export default definePlugin({
         maskObserver?.disconnect();
         maskObserver = undefined;
         document.removeEventListener("mousemove", onDotMove, true);
+        document.removeEventListener("mouseout", onDotOut, true);
+        cancelAnimationFrame(tipFrame);
         hideDotTip();
         PresenceStore.removeChangeListener(onPresence);
         document.querySelectorAll("[data-sc-dot]").forEach(e => e.removeAttribute("data-sc-dot"));
