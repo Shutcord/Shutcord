@@ -469,7 +469,7 @@ html[data-sc-bubble-shape="pill"] [class*="outer_"]:has(> [class*="inner_"] > [c
 
 /* Discord clips the bubble (overflow: hidden) and puts its two tail circles outside it, above the top left corner: let them show, at Discord's own spots */
 html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { overflow: visible !important; }
-html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before { width: 11px; height: 11px; top: -6px; left: 12px; }
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before { width: 12px; height: 12px; top: -6px; left: 14px; border-bottom-color: transparent !important; }
 html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { width: 6px; height: 6px; top: -13px; left: 2px; }
 
 /* lift: a visual shift only, layout is untouched; the tail circles move with the bubble */
@@ -481,4 +481,24 @@ html:not(#sc)[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:
     background: transparent !important;
     box-shadow: none !important;
     border-color: transparent !important;
+}
+
+/* the edit and clear buttons that float over your own bubble */
+html:not(#sc)[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="editable_"] [class*="bar_"][class*="popover_"] {
+    background: color-mix(in srgb, var(--sc-bg-3, #1c1c20) 55%, transparent) !important;
+    border: 1px solid var(--sc-bb-line, var(--sc-line)) !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+    backdrop-filter: blur(7px) saturate(150%);
+    overflow: hidden;
+}
+html:not(#sc)[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="editable_"] [class*="bar_"][class*="popover_"] [role="button"],
+html:not(#sc)[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="editable_"] [class*="bar_"][class*="popover_"] button {
+    background: transparent !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+}
+html:not(#sc)[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="editable_"] [class*="bar_"][class*="popover_"] [role="button"]:hover,
+html:not(#sc)[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="editable_"] [class*="bar_"][class*="popover_"] button:hover {
+    background: rgba(255, 255, 255, .12) !important;
 }
