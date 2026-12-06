@@ -22,9 +22,39 @@ const TEMPLATE = "2TffvPucqHkN"; // Discord's own "Create My Own" template
 
 export const POPUP_CSS = `
 [data-sc-under] { opacity: 0 !important; pointer-events: none !important; }
-#sc-pop { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; background: rgba(0, 0, 0, .55); font-family: var(--font-primary, system-ui, sans-serif); }
-#sc-pop, #sc-pop * { animation: none !important; transition: none !important; box-sizing: border-box; }
-#sc-pop .p { position: relative; width: min(440px, calc(100vw - 32px)); padding: 24px; border-radius: 16px; background: var(--sc-bg-2, #161618); border: 1px solid var(--sc-line-strong, rgba(255,255,255,.12)); box-shadow: 0 24px 64px rgba(0,0,0,.55); color: var(--sc-text, #e4e4e7); }
+/* #sc-pop itself never fades (a fading parent would switch the glass blur off); its dim layer and the panel animate instead */
+#sc-pop { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; font-family: var(--font-primary, system-ui, sans-serif); }
+#sc-pop, #sc-pop * { box-sizing: border-box; }
+#sc-pop::before { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .62); animation: sc-pop-dim .18s ease both; }
+#sc-pop .p { position: relative; z-index: 1; width: min(440px, calc(100vw - 32px)); padding: 24px; border-radius: calc(var(--sc-radius, 12px) + 4px); background: var(--sc-bg-2, #161618); border: 1px solid var(--sc-line-strong, rgba(255,255,255,.12)); box-shadow: 0 24px 64px rgba(0,0,0,.55); color: var(--sc-text, #e4e4e7); animation: sc-pop-in .22s cubic-bezier(.2, .8, .2, 1) both; }
+#sc-pop.step::before, #sc-pop.step .p { animation: none; }
+#sc-pop.out::before { animation: sc-pop-dim .14s ease reverse both; }
+#sc-pop.out .p { animation: sc-pop-out .14s ease both; }
+@keyframes sc-pop-dim { from { opacity: 0; } }
+@keyframes sc-pop-in { from { opacity: 0; transform: translateY(10px) scale(.95); } }
+@keyframes sc-pop-out { to { opacity: 0; transform: translateY(6px) scale(.97); } }
+@keyframes sc-pop-row { from { opacity: 0; transform: translateY(6px); } }
+#sc-pop .row, #sc-pop .up, #sc-pop label, #sc-pop input[type="text"], #sc-pop .bar { animation: sc-pop-row .26s cubic-bezier(.2, .8, .2, 1) both; }
+#sc-pop .row:nth-of-type(2) { animation-delay: .04s; }
+#sc-pop .row:nth-of-type(3) { animation-delay: .08s; }
+#sc-pop .row, #sc-pop .btn, #sc-pop .x, #sc-pop .up, #sc-pop input[type="text"] { transition: background-color .14s ease, color .14s ease, border-color .14s ease, transform .14s ease; }
+#sc-pop .row:hover { transform: translateX(2px); }
+#sc-pop .btn:active, #sc-pop .row:active { transform: scale(.97); }
+#sc-pop .go:hover { filter: brightness(1.1); }
+html[data-sc-motion="off"] #sc-pop, html[data-sc-motion="off"] #sc-pop * , html[data-sc-motion="off"] #sc-pop::before { animation: none !important; transition: none !important; }
+/* glass: the same liquid glass as the rest of Shutcord, driven by the Glass settings */
+html[data-sc-glass="on"] #sc-pop::before { background: rgba(0, 0, 0, .42); backdrop-filter: blur(calc(var(--sc-blur, 16px) / 2)); -webkit-backdrop-filter: blur(calc(var(--sc-blur, 16px) / 2)); }
+html[data-sc-glass="on"] #sc-pop .p {
+    background-color: color-mix(in srgb, var(--sc-bg-3, #1c1c1f) var(--sc-gl-fill, 50%), transparent);
+    background-image: radial-gradient(120% 140% at 12% 0%, rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 55%);
+    backdrop-filter: blur(var(--sc-blur, 16px)) saturate(160%);
+    -webkit-backdrop-filter: blur(var(--sc-blur, 16px)) saturate(160%);
+    border-color: rgba(255, 255, 255, .14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 38px rgba(0, 0, 0, .4);
+}
+html[data-sc-glass="on"] #sc-pop .row { background: rgba(255, 255, 255, .05); border-color: rgba(255, 255, 255, .1); }
+html[data-sc-glass="on"] #sc-pop .row:hover { background: rgba(255, 255, 255, .1); }
+html[data-sc-glass="on"] #sc-pop input[type="text"] { background: rgba(0, 0, 0, .25); }
 #sc-pop h2 { margin: 0 0 6px; text-align: center; font-size: 22px; font-weight: 700; color: #fafafa; }
 #sc-pop .sub { margin: 0 0 18px; text-align: center; font-size: 14px; color: var(--sc-text-dim, #a1a1aa); }
 #sc-pop .x { position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; background: transparent; color: var(--sc-text-dim, #a1a1aa); border: 0; border-radius: 8px; cursor: pointer; }
@@ -50,11 +80,19 @@ export const POPUP_CSS = `
 let root: HTMLElement | undefined;
 let under: HTMLElement | undefined;
 
-export function closePopup() {
-    root?.remove();
+export function closePopup(instant = false) {
+    const r = root;
     root = undefined;
-    under?.removeAttribute("data-sc-under");
+    const u = under;
     under = undefined;
+    if (r) {
+        if (instant) r.remove();
+        else {
+            r.classList.add("out");
+            setTimeout(() => r.remove(), 150);
+        }
+    }
+    u?.removeAttribute("data-sc-under");
 }
 
 function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = "") {
@@ -65,9 +103,11 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", text = "") {
 }
 
 function show(build: (p: HTMLElement) => HTMLElement | undefined) {
-    root?.remove();
+    const stepping = !!root;
+    root?.remove(); // moving between steps replaces the popup in place, with no fade out and in
     root = h("div");
     root.id = "sc-pop";
+    if (stepping) root.classList.add("step"); // switching steps: the panel stays put, only the rows ease in
     root.setAttribute("data-no-focus-lock", "true"); // lets Discord's focus lock leave our inputs alone
     const p = h("div", "p");
     p.setAttribute("role", "group");
@@ -77,7 +117,7 @@ function show(build: (p: HTMLElement) => HTMLElement | undefined) {
     x.type = "button";
     x.setAttribute("aria-label", "Close");
     x.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-    x.addEventListener("click", closePopup);
+    x.addEventListener("click", () => closePopup());
     p.append(x);
     root.append(p);
     root.addEventListener("mousedown", e => { if (e.target === root) closePopup(); });
@@ -106,7 +146,7 @@ function bar(back: (() => void) | undefined, label: string, go: () => void) {
     const b = h("div", "bar");
     const back_ = h("button", "btn back", "Back");
     back_.type = "button";
-    back_.addEventListener("click", back ?? closePopup);
+    back_.addEventListener("click", back ?? (() => closePopup()));
     const ok = h("button", "btn go", label);
     ok.type = "button";
     ok.addEventListener("click", go);

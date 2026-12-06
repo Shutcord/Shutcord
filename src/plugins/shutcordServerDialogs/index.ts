@@ -214,7 +214,7 @@ export default definePlugin({
 
     stop() {
         obs?.disconnect();
-        closePopup();
+        closePopup(true);
         document.removeEventListener("click", onAddClick, true);
         document.documentElement.removeAttribute("data-sc-hold");
         sheet.clear();
