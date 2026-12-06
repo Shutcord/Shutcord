@@ -164,7 +164,7 @@ function applyVars() {
     const border = s.borders === "none" ? "transparent" : s.borders === "strong" ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.07)";
     const strong = s.borders === "none" ? "transparent" : s.borders === "strong" ? "rgba(255,255,255,.26)" : "rgba(255,255,255,.12)";
 
-    let css = `:root{--sc-radius:${s.radius}px;--sc-blur:${s.glass ? 14 : 0}px;--sc-accent:${accent};`
+    let css = `:root{--sc-radius:${s.radius}px;--sc-blur:0px;--sc-accent:${accent};`
         + `--sc-bg-0:${p[0]};--sc-bg-1:${p[1]};--sc-bg-2:${p[2]};--sc-bg-3:${p[3]};--sc-bg-4:${p[4]};--sc-bg-5:${p[5]};`
         + `--sc-text:${p[6]};--sc-text-dim:${p[7]};--sc-text-faint:${p[8]};--sc-line:${border};--sc-line-strong:${strong};}`;
 
@@ -186,7 +186,6 @@ function applyVars() {
     root.dataset.scPopup = s.popup;
     root.dataset.scMotion = s.animations ? "on" : "off";
     root.dataset.scFx = s.effects;
-    root.dataset.scGlass = s.glass ? "on" : "off";
     root.dataset.scDots = s.editDots ? "on" : "off";
     root.dataset.scDrawer = s.editorDrawer ? "on" : "off";
 }
@@ -902,8 +901,9 @@ const settings = definePluginSettings({
     },
     glass: {
         type: OptionType.BOOLEAN,
-        description: "Frosted glass blur behind popups, menus and tooltips",
-        default: true,
+        description: "Frosted glass blur behind popups, menus and tooltips (coming soon)",
+        default: false,
+        disabled: () => true,
         onChange: apply
     },
     popup: {
@@ -1208,7 +1208,6 @@ export default definePlugin({
         delete d.scPopup;
         delete d.scMotion;
         delete d.scFx;
-        delete d.scGlass;
         delete d.scDots;
         delete d.scBubble;
         delete d.scBubbleShape;

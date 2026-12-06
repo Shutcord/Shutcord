@@ -56,6 +56,9 @@
     --user-profile-background-hover: var(--sc-bg-4);
     --elevation-high: 0 0 0 1px var(--sc-line-strong), 0 12px 32px rgba(0, 0, 0, .45);
     --elevation-stroke: 0 0 0 1px var(--sc-line);
+    --modal-background: var(--sc-bg-2);
+    --modal-footer-background: var(--sc-bg-3);
+    --background-modifier-accent: var(--sc-line);
 }
 
 /* ---------- popups, menus, modals ---------- */
@@ -503,19 +506,13 @@ html:not(#sc)[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="editable_
     background: rgba(255, 255, 255, .12) !important;
 }
 
-/* the Glass option: frosted blur behind menus, listboxes and tooltips (--sc-blur is 0 when it is off) */
-html[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="tooltip_"]:not([class*="tooltipPointer"])) {
-    background: color-mix(in srgb, var(--background-floating, #17171a) 68%, transparent) !important;
-    backdrop-filter: blur(var(--sc-blur, 14px)) saturate(160%);
-    -webkit-backdrop-filter: blur(var(--sc-blur, 14px)) saturate(160%);
-}
 
-/* the Glass option on dialogs: translucent panel over the blurred, dimmed app */
-html[data-sc-glass="on"] :is([class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"]):not([class*="userProfile"], [class*="profile"]) {
-    background: color-mix(in srgb, var(--modal-background, var(--background-surface-high, var(--background-floating, #1b1b1f))) 58%, transparent) !important;
-    backdrop-filter: blur(var(--sc-blur, 14px)) saturate(160%) !important;
-    -webkit-backdrop-filter: blur(var(--sc-blur, 14px)) saturate(160%) !important;
-}
-html[data-sc-glass="on"] [class*="modal_"][role="dialog"] :is([class*="footer_"], [class*="header_"], [class*="content_"]):not([class*="statusText_"]) {
-    background: transparent !important;
-}
+
+/* every dialog in Shutcord colours: panel, the lighter footer bar and the rows inside */
+[class*="root_"][class*="modal"],
+[class*="modal_"][role="dialog"],
+[role="dialog"][class*="root"] { background: var(--sc-bg-2) !important; }
+:is([class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"]) :is([class*="footer_"], [class*="footerContainer"], [class*="modalFooter"]) { background: var(--sc-bg-3) !important; border-top: 1px solid var(--sc-line) !important; }
+:is([class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"]) :is([class*="header_"], [class*="content_"]):not([class*="statusText_"]):not([class*="editable_"]) { background: transparent !important; }
+:is([class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"]) [role="button"][class*="option"], 
+:is([class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"]) [class*="optionButton"] { background: var(--sc-bg-3) !important; border: 1px solid var(--sc-line) !important; border-radius: calc(var(--sc-radius) - 2px) !important; }
