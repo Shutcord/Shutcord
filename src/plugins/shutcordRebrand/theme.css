@@ -462,15 +462,7 @@ html[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*
 html[data-sc-bubble-shape="squircle"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { border-radius: 18px !important; corner-shape: squircle; }
 html[data-sc-bubble-shape="pill"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { border-radius: 999px !important; }
 
-/* Discord clips the bubble (overflow: hidden), which hides the tail: let it out and draw the two circles ourselves, down and to the left towards the avatar */
-html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { position: relative; overflow: visible !important; }
-html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before,
-html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after {
-    content: "" !important;
-    position: absolute !important;
-    inset: auto !important;
-    display: block !important;
-    pointer-events: none;
-}
-html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before { width: 12px !important; height: 12px !important; left: -9px !important; bottom: -9px !important; }
-html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { width: 7px !important; height: 7px !important; left: -20px !important; bottom: -18px !important; }
+/* Discord clips the bubble (overflow: hidden) and puts its two tail circles outside it, above the top left corner: let them show, at Discord's own spots */
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { overflow: visible !important; }
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before { width: 20px; height: 20px; top: -8px; left: 10px; }
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { width: 10px; height: 10px; top: -15px; left: -3px; }
