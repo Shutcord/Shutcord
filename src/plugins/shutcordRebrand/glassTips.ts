@@ -55,24 +55,47 @@ function place(layer: HTMLElement) {
     t.style.minHeight = `${Math.round(r.height)}px`;
 }
 
+let shownHtml = "";
+
+function boxOf(layer: HTMLElement) {
+    return layer.querySelector<HTMLElement>('[class*="tooltip_"]');
+}
+
+function copyContent(box: HTMLElement) {
+    const t = el();
+    shownHtml = box.innerHTML;
+    t.replaceChildren(...[...box.childNodes].map(n => n.cloneNode(true)));
+    for (const p of t.querySelectorAll('[class*="tooltipPointer"]')) p.remove();
+}
+
 function follow() {
     if (!current) return;
-    if (!current.isConnected) return hide();
+    const box = current.isConnected ? boxOf(current) : null;
+    // gone: removed from the page, or Discord has faded it out (sliders keep theirs in the page)
+    if (!box || parseFloat(getComputedStyle(box).opacity) < 0.1 || getComputedStyle(current).display === "none") return hide();
+    if (box.innerHTML !== shownHtml) copyContent(box); // a slider's value changes while you drag
     place(current);
     frame = requestAnimationFrame(follow);
 }
 
 function show(layer: HTMLElement) {
     const t = el();
-    const box = layer.querySelector<HTMLElement>('[class*="tooltip_"]') ?? layer;
-    const copy = [...box.childNodes].map(n => n.cloneNode(true));
-    t.replaceChildren(...copy);
-    for (const p of t.querySelectorAll('[class*="tooltipPointer"]')) p.remove();
+    const box = boxOf(layer);
+    if (!box) return;
+    copyContent(box);
     current = layer;
     place(layer);
     t.setAttribute("data-on", "");
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(follow);
+}
+
+function onPointer() {
+    if (current) return;
+    for (const layer of document.querySelectorAll<HTMLElement>(LAYER)) {
+        const box = boxOf(layer);
+        if (box && parseFloat(getComputedStyle(box).opacity) > 0.5) return show(layer);
+    }
 }
 
 export function startGlassTips() {
@@ -89,11 +112,14 @@ export function startGlassTips() {
         if (current && !current.isConnected) hide();
     });
     observer.observe(document.body, { childList: true, subtree: true });
+    // a tooltip Discord keeps in the page and shows again (slider values): pick it up when it is visible again
+    document.addEventListener("pointerover", onPointer, true);
 }
 
 export function stopGlassTips() {
     observer?.disconnect();
     observer = undefined;
+    document.removeEventListener("pointerover", onPointer, true);
     hide();
     tip?.remove();
     tip = undefined;
