@@ -534,8 +534,10 @@ html:not(#sc)[data-sc-glass="on"] :is([class*="root_"][class*="modal"], [class*=
 /* settings window: sidebar and page become panes of glass over the blurred app */
 html:not(#sc)[data-sc-glass="on"] [class*="standardSidebarView_"] {
     background-color: color-mix(in srgb, var(--sc-bg-2) var(--sc-gl-fill, 50%), transparent) !important;
-    backdrop-filter: blur(var(--sc-blur, 16px)) saturate(160%) !important;
-    -webkit-backdrop-filter: blur(var(--sc-blur, 16px)) saturate(160%) !important;
+    /* a big pane: a large blur here is what flickers, so it is capped */
+    backdrop-filter: blur(min(var(--sc-blur, 16px), 10px)) !important;
+    -webkit-backdrop-filter: blur(min(var(--sc-blur, 16px), 10px)) !important;
+    transform: translateZ(0);
 }
 html:not(#sc)[data-sc-glass="on"] [class*="standardSidebarView_"] :is([class*="sidebarRegion_"], [class*="contentRegion_"], [class*="contentColumn"], [class*="contentRegionScroller"], [class*="sidebar_"]) {
     background: transparent !important;
