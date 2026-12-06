@@ -474,3 +474,11 @@ html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [cl
 
 /* lift: a visual shift only, layout is untouched; the tail circles move with the bubble */
 html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { translate: 0 calc(var(--sc-bb-lift, 0px) * -1); }
+
+/* Discord paints its own opaque fill on the inner layer, which covered every fill, gradient and glass effect set on the outer box */
+html:not(#sc)[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) > [class*="inner_"],
+html:not(#sc)[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) > [class*="inner_"] > [class*="content_"] {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-color: transparent !important;
+}
