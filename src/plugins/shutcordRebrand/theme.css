@@ -592,9 +592,39 @@ html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([cl
 html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is([class*="modalContentInner_"], aside[class*="sidebar_"]) { background: transparent !important; }
 html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="content_"][class*="mobileNavigationOpen"], html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="content_"] { background-color: rgba(255, 255, 255, .025) !important; }
 
-/* the real cause of the glass flash: Discord fades the classless wrapper around a panel with inline opacity/scale. A parent under full opacity is a backdrop root, so the blur inside shows nothing until the fade ends. Keep those wrappers at full opacity (the panel's own wait handles the first paint). */
-html:not(#sc)[data-sc-glass="on"] *:has(> :is([role="menu"], [role="listbox"], [class*="tooltip_"][class*="tooltip"], [class*="popout_"], [role="dialog"], [class*="tooltipPointer"])) {
-    opacity: 1 !important;
-    transition-property: transform !important;
+/* glass tooltips: one tooltip element that stays in the page (see glassTips.ts), so its blur is always ready */
+#sc-tip {
+    position: fixed; z-index: 100001; pointer-events: none;
+    display: flex; align-items: center; gap: 8px;
+    box-sizing: border-box; padding: 8px 12px;
+    border-radius: calc(var(--sc-radius, 12px) - 2px);
+    font: 600 14px/18px var(--font-primary, system-ui, sans-serif); color: #fff;
+    background-color: color-mix(in srgb, var(--sc-bg-3) max(var(--sc-gl-fill, 50%), 60%), transparent);
+    background-image: radial-gradient(120% 140% at 12% 0%, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 55%);
+    backdrop-filter: blur(min(var(--sc-blur, 16px), 20px)) saturate(160%);
+    -webkit-backdrop-filter: blur(min(var(--sc-blur, 16px), 20px)) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, .14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 8px 24px rgba(0, 0, 0, .35);
+    opacity: 0; transform: translateY(3px) scale(.97);
+    transition: opacity .12s ease, transform .12s cubic-bezier(.2, .8, .2, 1);
+    will-change: opacity, transform;
 }
-html:not(#sc)[data-sc-glass="on"] *:has(> * > :is([role="menu"], [class*="tooltip_"][class*="tooltip"], [role="dialog"])):not(body):not(html):not([class*="app"]):not([class*="layers"]) { opacity: 1 !important; }
+#sc-tip[data-on] { opacity: 1; transform: none; }
+html[data-sc-motion="off"] #sc-tip { transition: none; }
+html[data-sc-ctip="on"] [class*="tooltipLayer_"] { visibility: hidden !important; }
+
+/* settings window: blur the app behind it (a filter on the app layer cannot be broken by a parent's opacity, unlike backdrop-filter) */
+html:not(#sc)[data-sc-glass="on"]:has([class*="container_"][class*="modal_"]:has([class*="modalContentInner_"])) [class*="baseLayer_"] {
+    filter: blur(min(var(--sc-blur, 16px), 14px)) brightness(.7) saturate(1.2);
+    transition: filter .2s ease;
+}
+html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border-radius: calc(var(--sc-radius, 12px) + 4px) !important;
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    overflow: hidden;
+    animation: sc-pop-in .22s cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes sc-pop-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+html[data-sc-motion="off"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) { animation: none !important; }
