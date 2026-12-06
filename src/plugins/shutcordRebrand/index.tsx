@@ -32,6 +32,7 @@ import { findByPropsLazy, findStoreLazy } from "@webpack";
 import { PresenceStore, showToast, UserSettingsActionCreators, UserStore } from "@webpack/common";
 
 import { getShutcordStatus, hasShutcordStatuses } from "../shutcordProfiles";
+import { startGlassTips, stopGlassTips } from "./glassTips";
 import { lastCustomStatus, openStatusEditor, saveCustomStatus } from "./statusEditor";
 import style from "./theme.css?managed";
 
@@ -791,6 +792,8 @@ function restoreBanner(el: HTMLElement) {
 
 function applyAll() {
     applyVars();
+    if (settings.store.glass) startGlassTips();
+    else stopGlassTips();
     applyText();
     applyTitle();
     applyFavicon();
@@ -1170,6 +1173,7 @@ export default definePlugin({
     },
 
     stop() {
+        stopGlassTips();
         document.removeEventListener("mouseover", onOver, true);
         document.removeEventListener("click", onAvatarClick, true);
         document.removeEventListener("mouseover", onPeek, true);
