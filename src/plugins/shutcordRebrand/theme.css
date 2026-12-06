@@ -461,3 +461,6 @@ html[data-sc-bubble-shape="pill"] [class*="outer_"]:has(> [class*="inner_"] > [c
 html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { overflow: visible !important; }
 html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before { width: 20px; height: 20px; top: -8px; left: 10px; }
 html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { width: 10px; height: 10px; top: -15px; left: -3px; }
+
+/* lift: a visual shift only, layout is untouched; the tail circles move with the bubble */
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { translate: 0 calc(var(--sc-bb-lift, 0px) * -1); }
