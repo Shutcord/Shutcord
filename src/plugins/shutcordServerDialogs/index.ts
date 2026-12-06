@@ -20,7 +20,8 @@ import { definePluginSettings } from "@api/Settings";
 import { Devs } from "@utils/constants";
 import { createSheet } from "@utils/sheet";
 import definePlugin, { OptionType } from "@utils/types";
-import { RestAPI, showToast } from "@webpack/common";
+
+import { closePopup, openAdd, openJoin, POPUP_CSS } from "./popups";
 
 const sheet = createSheet("sc-server-dialogs");
 
@@ -41,75 +42,6 @@ html[data-sc-skipping] [role="dialog"]:not([data-sc-srv="customize"]) { opacity:
 [data-sc-srv="create"] :is([class*="content_"], [class*="scroller"], [class*="scrollerBase"]) { height: auto !important; min-height: 0 !important; max-height: none !important; flex: none !important; overflow: visible !important; }
 [data-sc-srv="create"] [data-sc-join-row] { margin-top: 8px; }
 `;
-
-const JOIN_CSS = `
-[data-sc-under] { opacity: 0 !important; pointer-events: none !important; }
-#sc-jm { position: fixed; inset: 0; z-index: 100000; display: grid; place-items: center; font-family: var(--font-primary, system-ui, sans-serif); }
-#sc-jm .sc-jm-panel { width: min(440px, calc(100vw - 32px)); box-sizing: border-box; padding: 24px; border-radius: 16px; background: var(--sc-bg-2, #161618); border: 1px solid var(--sc-line-strong, rgba(255,255,255,.12)); box-shadow: 0 24px 64px rgba(0,0,0,.55); color: var(--sc-text, #e4e4e7); }
-#sc-jm h2 { margin: 0 0 18px; text-align: center; font-size: 22px; font-weight: 700; color: #fafafa; }
-#sc-jm label { display: block; margin-bottom: 8px; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--sc-text-dim, #a1a1aa); }
-#sc-jm input { width: 100%; box-sizing: border-box; height: 42px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--sc-line-strong, rgba(255,255,255,.12)); background: var(--sc-bg-1, #111113); color: var(--sc-text, #e4e4e7); font: inherit; font-size: 15px; outline: none; }
-#sc-jm input:focus { border-color: var(--sc-accent, #8ea2ff); }
-#sc-jm .sc-jm-err { min-height: 18px; margin: 8px 2px 0; font-size: 13px; color: #f87171; }
-#sc-jm .sc-jm-row { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
-#sc-jm button { font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: 0; border-radius: 10px; height: 38px; padding: 0 18px; }
-#sc-jm .sc-jm-back { background: transparent; color: var(--sc-text-dim, #a1a1aa); padding: 0 8px; }
-#sc-jm .sc-jm-back:hover { color: var(--sc-text, #e4e4e7); }
-#sc-jm .sc-jm-go { background: var(--sc-accent, #8ea2ff); color: var(--sc-accent-text, #0d0d0f); }
-#sc-jm .sc-jm-go[disabled] { opacity: .5; cursor: default; }
-`;
-
-function inviteCode(v: string) {
-    const code = v.trim().replace(/^https?:\/\//i, "").replace(/^(www\.)?(discord\.gg|discord(app)?\.com\/invite)\//i, "").split(/[/?#\s]/)[0];
-    return /^[\w-]{2,}$/.test(code) ? code : null;
-}
-
-let joinEl: HTMLElement | undefined;
-
-function closeJoin() {
-    joinEl?.remove();
-    joinEl = undefined;
-    for (const e of document.querySelectorAll("[data-sc-under]")) e.removeAttribute("data-sc-under");
-}
-
-/** Our own Join a Server popup: nothing of Discord's join dialog is ever shown */
-function openJoin(under: HTMLElement) {
-    closeJoin();
-    under.setAttribute("data-sc-under", "");
-    const root = document.createElement("div");
-    root.id = "sc-jm";
-    root.innerHTML = `<div class="sc-jm-panel" role="dialog" aria-label="Join a Server"><h2>Join a Server</h2><label for="sc-jm-in">Invite link</label><input id="sc-jm-in" placeholder="https://discord.gg/hTKzmak" autocomplete="off" spellcheck="false"><div class="sc-jm-err"></div><div class="sc-jm-row"><button type="button" class="sc-jm-back">Back</button><button type="button" class="sc-jm-go">Join Server</button></div></div>`;
-    const input = root.querySelector("input")!;
-    const err = root.querySelector<HTMLElement>(".sc-jm-err")!;
-    const go = root.querySelector<HTMLButtonElement>(".sc-jm-go")!;
-
-    const submit = async () => {
-        const code = inviteCode(input.value);
-        if (!code) { err.textContent = "Paste an invite link or code."; return; }
-        go.disabled = true;
-        err.textContent = "";
-        try {
-            const { body } = await RestAPI.post({ url: `/invites/${code}`, body: {} });
-            showToast({ text: `Joined ${body?.guild?.name ?? "the server"}`, variant: "success" });
-            closeJoin();
-            under.querySelector<HTMLElement>('[aria-label="Close"]')?.click();
-        } catch (e: any) {
-            err.textContent = e?.body?.message ?? "That invite is invalid or has expired.";
-            go.disabled = false;
-        }
-    };
-
-    go.addEventListener("click", submit);
-    root.querySelector(".sc-jm-back")!.addEventListener("click", closeJoin);
-    root.addEventListener("mousedown", e => { if (e.target === root) closeJoin(); });
-    root.addEventListener("keydown", e => {
-        if (e.key === "Enter") { e.preventDefault(); submit(); }
-        else if (e.key === "Escape") { e.stopPropagation(); closeJoin(); }
-    }, true);
-    document.body.append(root);
-    joinEl = root;
-    input.focus();
-}
 
 const settings = definePluginSettings({
     simplify: {
@@ -230,6 +162,7 @@ function kind(d: HTMLElement) {
 function run() {
     if (!settings.store.simplify) return;
     for (const d of document.querySelectorAll<HTMLElement>('[role="dialog"]')) {
+        if (d.closest("#sc-pop")) continue;
         const k = kind(d);
         if (!k) continue;
         if (d.getAttribute("data-sc-srv") !== k) {
@@ -253,9 +186,13 @@ let obs: MutationObserver | undefined;
 
 function onAddClick(e: MouseEvent) {
     const el = e.target as HTMLElement | null;
-    if (!el?.closest) return;
+    if (!el?.closest || !settings.store.simplify) return;
     const b = el.closest('[data-list-item-id="guildsnav___create-join-button"], [aria-label="Add a Server"]');
-    if (b) hold();
+    if (!b) return;
+    // our own popup instead of Discord's: Discord's dialog is never opened
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    openAdd();
 }
 
 export default definePlugin({
@@ -267,7 +204,7 @@ export default definePlugin({
     settings,
 
     start() {
-        sheet.set(CSS + JOIN_CSS);
+        sheet.set(CSS + POPUP_CSS);
         document.addEventListener("click", onAddClick, true);
         // runs in the same task as the DOM change, before the browser paints, so the old dialog never flashes
         obs = new MutationObserver(() => run());
@@ -277,7 +214,7 @@ export default definePlugin({
 
     stop() {
         obs?.disconnect();
-        closeJoin();
+        closePopup();
         document.removeEventListener("click", onAddClick, true);
         document.documentElement.removeAttribute("data-sc-hold");
         sheet.clear();
