@@ -175,7 +175,7 @@ function applyVars() {
     else if (s.avatarShape !== "default") css += "[class*='banner_'][class*='fill_']:not([data-sc-bn]){-webkit-mask-image:none !important;mask-image:none !important;}";
     if (s.flatStatus) css += "svg[class*='mask_'] > circle[fill='black']{display:none !important;}";
     // the custom status bubble on profiles; empty colours leave the look of the chosen style alone
-    css += `:root{--sc-bb-o:${s.bubbleOpacity}%;--sc-bb-fs:${({ small: 12, normal: 14, large: 16 } as Record<string, number>)[s.bubbleSize] ?? 14}px;`
+    css += `:root{--sc-bb-lift:${s.bubbleLift}px;--sc-bb-o:${s.bubbleOpacity}%;--sc-bb-fs:${({ small: 12, normal: 14, large: 16 } as Record<string, number>)[s.bubbleSize] ?? 14}px;`
         + (/^#[0-9a-f]{6}$/i.test(s.bubbleBg) ? `--sc-bb-bgc:${s.bubbleBg};` : "")
         + (/^#[0-9a-f]{6}$/i.test(s.bubbleFg) ? `--sc-bb-fgc:${s.bubbleFg};` : "") + "}";
     vars.textContent = css;
@@ -969,12 +969,20 @@ const settings = definePluginSettings({
         default: false,
         onChange: apply
     },
+    bubbleLift: {
+        type: OptionType.SLIDER,
+        description: "Raise the bubble so it overlaps the banner (glass needs something behind it to blur)",
+        markers: [0, 8, 16, 24, 32, 40],
+        default: 0,
+        stickToMarkers: false,
+        onChange: apply
+    },
     bubbleShape: {
         type: OptionType.SELECT,
         description: "Bubble shape",
         options: [
-            { label: "Discord default", value: "default", default: true },
-            { label: "Squircle", value: "squircle" },
+            { label: "Discord default", value: "default" },
+            { label: "Squircle", value: "squircle", default: true },
             { label: "Pill", value: "pill" }
         ],
         onChange: apply
