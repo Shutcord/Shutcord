@@ -591,3 +591,10 @@ html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([cl
 }
 html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is([class*="modalContentInner_"], aside[class*="sidebar_"]) { background: transparent !important; }
 html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="content_"][class*="mobileNavigationOpen"], html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="content_"] { background-color: rgba(255, 255, 255, .025) !important; }
+
+/* the real cause of the glass flash: Discord fades the classless wrapper around a panel with inline opacity/scale. A parent under full opacity is a backdrop root, so the blur inside shows nothing until the fade ends. Keep those wrappers at full opacity (the panel's own wait handles the first paint). */
+html:not(#sc)[data-sc-glass="on"] *:has(> :is([role="menu"], [role="listbox"], [class*="tooltip_"][class*="tooltip"], [class*="popout_"], [role="dialog"], [class*="tooltipPointer"])) {
+    opacity: 1 !important;
+    transition-property: transform !important;
+}
+html:not(#sc)[data-sc-glass="on"] *:has(> * > :is([role="menu"], [class*="tooltip_"][class*="tooltip"], [role="dialog"])):not(body):not(html):not([class*="app"]):not([class*="layers"]) { opacity: 1 !important; }
