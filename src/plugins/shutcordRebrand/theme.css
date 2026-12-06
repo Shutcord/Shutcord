@@ -573,3 +573,10 @@ html:not(#sc)[data-sc-glass="on"] [class*="layer_"]:has([role="tablist"][aria-la
     -webkit-backdrop-filter: blur(min(var(--sc-blur, 16px), 10px)) !important;
 }
 html:not(#sc)[data-sc-glass="on"] [class*="layer_"]:has([role="tablist"][aria-label*="Settings"]) :is([class*="sidebarRegion"], [class*="contentRegion"], [class*="sidebar_"], [class*="content_"], [class*="base_"], [class*="container_"]) { background: transparent !important; }
+
+/* glass flash: a freshly inserted panel is painted once before its blur is ready. Keep it invisible for that first moment (its own opacity only, so the blur is not affected), then show it blurred. */
+@keyframes sc-gl-wait { from { opacity: 0; } to { opacity: 1; } }
+html:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="tooltip_"][class*="tooltip"], [class*="popout_"], [role="dialog"]):not([class*="userProfile"]) {
+    animation: sc-gl-wait 90ms steps(1, end) both !important;
+}
+html[data-sc-motion="off"]:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="tooltip_"][class*="tooltip"], [class*="popout_"], [role="dialog"]) { animation: none !important; }
