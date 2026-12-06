@@ -175,13 +175,14 @@ function applyVars() {
     else if (s.avatarShape !== "default") css += "[class*='banner_'][class*='fill_']:not([data-sc-bn]){-webkit-mask-image:none !important;mask-image:none !important;}";
     if (s.flatStatus) css += "svg[class*='mask_'] > circle[fill='black']{display:none !important;}";
     // the custom status bubble on profiles; empty colours leave the look of the chosen style alone
-    css += `:root{--sc-bb-r:${s.bubbleRadius}px;--sc-bb-o:${s.bubbleOpacity}%;--sc-bb-fs:${({ small: 12, normal: 14, large: 16 } as Record<string, number>)[s.bubbleSize] ?? 14}px;`
+    css += `:root{--sc-bb-o:${s.bubbleOpacity}%;--sc-bb-fs:${({ small: 12, normal: 14, large: 16 } as Record<string, number>)[s.bubbleSize] ?? 14}px;`
         + (/^#[0-9a-f]{6}$/i.test(s.bubbleBg) ? `--sc-bb-bgc:${s.bubbleBg};` : "")
         + (/^#[0-9a-f]{6}$/i.test(s.bubbleFg) ? `--sc-bb-fgc:${s.bubbleFg};` : "") + "}";
     vars.textContent = css;
 
     const root = document.documentElement;
     root.dataset.scBubble = s.bubbleStyle;
+    root.dataset.scBubbleShape = s.bubbleShape;
     root.dataset.scBubbleMotion = s.bubbleMotion;
     root.dataset.scPopup = s.popup;
     root.dataset.scMotion = s.animations ? "on" : "off";
@@ -964,12 +965,14 @@ const settings = definePluginSettings({
         ],
         onChange: apply
     },
-    bubbleRadius: {
-        type: OptionType.SLIDER,
-        description: "Bubble corner roundness",
-        markers: [0, 4, 8, 12, 16, 20, 24],
-        default: 14,
-        stickToMarkers: false,
+    bubbleShape: {
+        type: OptionType.SELECT,
+        description: "Bubble shape",
+        options: [
+            { label: "Discord default", value: "default", default: true },
+            { label: "Squircle", value: "squircle" },
+            { label: "Pill", value: "pill" }
+        ],
         onChange: apply
     },
     bubbleOpacity: {
@@ -1204,6 +1207,7 @@ export default definePlugin({
         delete d.scFx;
         delete d.scDots;
         delete d.scBubble;
+        delete d.scBubbleShape;
         delete d.scBubbleMotion;
         delete d.scDrawer;
     }

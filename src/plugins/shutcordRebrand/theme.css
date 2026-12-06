@@ -419,8 +419,8 @@ html[data-sc-tip] [role="tooltip"] { display: none !important; }
 /* the bubble is the box around the status text: outer > inner > content > statusText */
 html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) {
     border: 1px solid var(--sc-bb-line, var(--sc-line)) !important;
-    border-radius: var(--sc-bb-r, 14px) !important;
-    background: color-mix(in srgb, var(--sc-bb-bgc, var(--sc-bb-bg, var(--sc-bg-3))) var(--sc-bb-o, 100%), transparent) !important;
+    --sc-bb-fill: color-mix(in srgb, var(--sc-bb-bgc, var(--sc-bb-bg, var(--sc-bg-3))) var(--sc-bb-o, 100%), transparent);
+    background: var(--sc-bb-fill) !important;
     box-shadow: none !important;
     color: var(--sc-bb-fgc, var(--sc-bb-fg, var(--sc-text))) !important;
 }
@@ -430,8 +430,13 @@ html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"] [class*="
     line-height: calc(var(--sc-bb-fs, 14px) + 4px) !important;
 }
 html[data-sc-bubble="outline"] { --sc-bb-bg: transparent; --sc-bb-line: var(--sc-accent); }
-html[data-sc-bubble="glass"] { --sc-bb-bg: rgba(14, 14, 16, .55); --sc-bb-line: rgba(255, 255, 255, .12); }
-html[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { backdrop-filter: blur(14px); }
+html[data-sc-bubble="glass"] { --sc-bb-bg: rgba(255, 255, 255, .16); --sc-bb-fg: #fff; --sc-bb-line: rgba(255, 255, 255, .34); }
+html[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) {
+    backdrop-filter: blur(18px) saturate(180%) brightness(1.08);
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(255, 255, 255, .08), 0 6px 18px rgba(0, 0, 0, .22) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+}
 html[data-sc-bubble="accent"] { --sc-bb-bg: var(--sc-accent); --sc-bb-fg: #0b0b0d; --sc-bb-line: transparent; }
 html[data-sc-bubble="flat"] { --sc-bb-bg: var(--sc-bg-3); }
 
@@ -439,3 +444,20 @@ html[data-sc-bubble="flat"] { --sc-bb-bg: var(--sc-bg-3); }
 @keyframes sc-bb-pop { from { opacity: 0; scale: .85; } }
 html[data-sc-bubble-motion="float"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { animation: sc-bb-float 3.2s ease-in-out infinite; }
 html[data-sc-bubble-motion="pop"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { animation: sc-bb-pop .22s cubic-bezier(.2, .8, .2, 1); }
+
+/* the two small tail circles are the bubble's own ::before / ::after: same fill and outline */
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before,
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after {
+    background: var(--sc-bb-fill) !important;
+    background-image: none !important;
+    border: 1px solid var(--sc-bb-line, var(--sc-line)) !important;
+    border-radius: 50% !important;
+    box-shadow: none !important;
+    box-sizing: border-box;
+}
+html[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before,
+html[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { backdrop-filter: blur(18px) saturate(180%); background-image: none !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4) !important; }
+
+/* bubble shape: Discord's own unless chosen; squircle uses true superellipse corners where the browser has them */
+html[data-sc-bubble-shape="squircle"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { border-radius: 18px !important; corner-shape: squircle; }
+html[data-sc-bubble-shape="pill"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { border-radius: 999px !important; }
