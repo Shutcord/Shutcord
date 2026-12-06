@@ -577,17 +577,17 @@ html:not(#sc)[data-sc-glass="on"] [class*="layer_"]:has([role="tablist"][aria-la
 /* glass flash: a freshly inserted panel is painted once before its blur is ready. Keep it invisible for that first moment (its own opacity only, so the blur is not affected), then show it blurred. */
 @keyframes sc-gl-wait { from { opacity: 0; } to { opacity: 1; } }
 html:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="tooltip_"][class*="tooltip"], [class*="popout_"], [role="dialog"]):not([class*="userProfile"]) {
-    animation: sc-gl-wait 90ms steps(1, end) both !important;
+    animation: sc-gl-wait 160ms steps(1, end) both !important;
 }
 html[data-sc-motion="off"]:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="tooltip_"][class*="tooltip"], [class*="popout_"], [role="dialog"]) { animation: none !important; }
 
 /* settings window: the modal container (dvN-MP / F9ieB) holds a sidebar aside and a content column, all solid; the container becomes the glass, the parts go clear */
-html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has(> [class*="modalContentInner_"]) {
+html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) {
     background-color: color-mix(in srgb, var(--sc-bg-1) var(--sc-gl-fill, 50%), transparent) !important;
     background-image: radial-gradient(120% 140% at 12% 0%, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 55%) !important;
     backdrop-filter: blur(min(var(--sc-blur, 16px), 14px)) saturate(160%) !important;
     -webkit-backdrop-filter: blur(min(var(--sc-blur, 16px), 14px)) saturate(160%) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 24px 64px rgba(0, 0, 0, .45) !important;
 }
-html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has(> [class*="modalContentInner_"]) :is([class*="modalContentInner_"], aside[class*="sidebar_"]) { background: transparent !important; }
-html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has(> [class*="modalContentInner_"]) [class*="content_"][class*="mobileNavigationOpen"], html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has(> [class*="modalContentInner_"]) [class*="content_"] { background-color: rgba(255, 255, 255, .025) !important; }
+html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is([class*="modalContentInner_"], aside[class*="sidebar_"]) { background: transparent !important; }
+html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="content_"][class*="mobileNavigationOpen"], html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="content_"] { background-color: rgba(255, 255, 255, .025) !important; }
