@@ -592,27 +592,6 @@ html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([cl
 html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is([class*="modalContentInner_"], aside[class*="sidebar_"]) { background: transparent !important; }
 html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="content_"][class*="mobileNavigationOpen"], html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="content_"] { background-color: rgba(255, 255, 255, .025) !important; }
 
-/* glass tooltips: one tooltip element that stays in the page (see glassTips.ts), so its blur is always ready */
-#sc-tip {
-    position: fixed; z-index: 100001; pointer-events: none;
-    display: flex; align-items: center; gap: 8px;
-    box-sizing: border-box; padding: 8px 12px;
-    border-radius: calc(var(--sc-radius, 12px) - 2px);
-    font: 600 14px/18px var(--font-primary, system-ui, sans-serif); color: #fff;
-    background-color: color-mix(in srgb, var(--sc-bg-3) max(var(--sc-gl-fill, 50%), 60%), transparent);
-    background-image: radial-gradient(120% 140% at 12% 0%, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 55%);
-    backdrop-filter: blur(min(var(--sc-blur, 16px), 20px)) saturate(160%);
-    -webkit-backdrop-filter: blur(min(var(--sc-blur, 16px), 20px)) saturate(160%);
-    border: 1px solid rgba(255, 255, 255, .14);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 8px 24px rgba(0, 0, 0, .35);
-    opacity: 0; transform: translateY(3px) scale(.97);
-    transition: opacity .05s ease, transform .05s ease;
-    will-change: opacity, transform;
-}
-#sc-tip[data-on] { opacity: 1; transform: none; transition: opacity .12s ease, transform .12s cubic-bezier(.2, .8, .2, 1); }
-html[data-sc-motion="off"] #sc-tip { transition: none; }
-html[data-sc-ctip="on"] [class*="tooltipLayer_"] { visibility: hidden !important; }
-
 /* settings window: blur the app behind it (a filter on the app layer cannot be broken by a parent's opacity, unlike backdrop-filter) */
 html:not(#sc)[data-sc-glass="on"]:has([class*="container_"][class*="modal_"]:has([class*="modalContentInner_"])) [class*="baseLayer_"] {
     filter: blur(min(var(--sc-blur, 16px), 14px)) brightness(.7) saturate(1.2);
@@ -631,3 +610,14 @@ html[data-sc-motion="off"] [class*="container_"][class*="modal_"]:has([class*="m
 
 /* settings: the top bar (title and close button) is solid too */
 html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="contentHeader_"] { background: transparent !important; border-bottom: 1px solid rgba(255, 255, 255, .08) !important; }
+
+/* tooltips: glass without a blur. A blur on a freshly faded-in element flashes clear first, and a tooltip is small enough that a mostly opaque pane with a highlight and a glossy edge reads the same. */
+html:not(#sc):not(#sc2)[data-sc-glass="on"] [class*="tooltip_"][class*="tooltip"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    animation: none !important;
+    background-color: color-mix(in srgb, var(--sc-bg-3) max(var(--sc-gl-fill, 50%), 80%), transparent) !important;
+    background-image: radial-gradient(120% 140% at 12% 0%, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 55%) !important;
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 8px 22px rgba(0, 0, 0, .35) !important;
+}
