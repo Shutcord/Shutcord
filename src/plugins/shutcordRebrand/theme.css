@@ -430,16 +430,16 @@ html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"] [class*="
     line-height: calc(var(--sc-bb-fs, 14px) + 4px) !important;
 }
 html[data-sc-bubble="outline"] { --sc-bb-bg: transparent; --sc-bb-line: var(--sc-accent); }
-html[data-sc-bubble="glass"] { --sc-bb-bg: rgba(255, 255, 255, .05); --sc-bb-fg: #fff; --sc-bb-line: rgba(255, 255, 255, .28); }
+html[data-sc-bubble="glass"] { --sc-bb-bg: rgba(255, 255, 255, .02); --sc-bb-fg: #fff; --sc-bb-line: rgba(255, 255, 255, .18); }
 html:not(#sc)[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) {
-    backdrop-filter: blur(7px) saturate(160%) brightness(1.04);
+    backdrop-filter: blur(7px) saturate(150%) brightness(.92);
     /* liquid glass: soft light pooling top left and bottom right, a faint tint from the profile colour, glossy rim with a hint of colour fringe */
     background-image:
-        radial-gradient(120% 140% at 12% 0%, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 55%),
-        radial-gradient(90% 120% at 100% 100%, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 60%),
+        radial-gradient(120% 140% at 12% 0%, rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 55%),
+        radial-gradient(90% 120% at 100% 100%, rgba(255, 255, 255, .03), rgba(255, 255, 255, 0) 60%),
         linear-gradient(180deg, color-mix(in srgb, var(--profile-gradient-primary-color, #fff) 8%, transparent), transparent) !important;
     box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, .5),
+        inset 0 1px 0 rgba(255, 255, 255, .3),
         inset 0 -1px 0 rgba(255, 255, 255, .1),
         inset 1px 0 0 rgba(120, 200, 255, .18),
         inset -1px 0 0 rgba(255, 140, 200, .15),
@@ -461,7 +461,7 @@ html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [cl
     box-sizing: border-box;
 }
 html:not(#sc)[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before,
-html:not(#sc)[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { backdrop-filter: blur(7px) saturate(160%) brightness(1.04); background-image: none !important; background: rgba(255, 255, 255, .05) !important; border-color: rgba(255, 255, 255, .28) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3) !important; }
+html:not(#sc)[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { backdrop-filter: blur(7px) saturate(150%) brightness(.92); background-image: none !important; background: rgba(255, 255, 255, .02) !important; border-color: rgba(255, 255, 255, .18) !important; box-shadow: none !important; }
 
 /* bubble shape: Discord's own unless chosen; squircle uses true superellipse corners where the browser has them */
 html[data-sc-bubble-shape="squircle"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { border-radius: 18px !important; corner-shape: squircle; }
@@ -469,8 +469,8 @@ html[data-sc-bubble-shape="pill"] [class*="outer_"]:has(> [class*="inner_"] > [c
 
 /* Discord clips the bubble (overflow: hidden) and puts its two tail circles outside it, above the top left corner: let them show, at Discord's own spots */
 html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { overflow: visible !important; }
-html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before { width: 20px; height: 20px; top: -8px; left: 10px; }
-html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { width: 10px; height: 10px; top: -15px; left: -3px; }
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before { width: 11px; height: 11px; top: -6px; left: 12px; }
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { width: 6px; height: 6px; top: -13px; left: 2px; }
 
 /* lift: a visual shift only, layout is untouched; the tail circles move with the bubble */
 html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { translate: 0 calc(var(--sc-bb-lift, 0px) * -1); }
