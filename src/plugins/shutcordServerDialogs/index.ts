@@ -26,7 +26,11 @@ const sheet = createSheet("sc-server-dialogs");
 const CSS = `
 [data-sc-hide] { display: none !important; }
 [data-sc-srv="tell"] { opacity: 0 !important; pointer-events: none !important; }
-[data-sc-srv="create"] [class*="scroller"], [data-sc-srv="create"] [class*="content_"] { max-height: none !important; }
+[data-sc-srv="tell"], [data-sc-srv="tell"] * { animation: none !important; transition: none !important; }
+/* shrink the dialogs to what is left in them */
+[data-sc-srv="create"], [data-sc-srv="join"] { height: auto !important; min-height: 0 !important; max-height: none !important; }
+[data-sc-srv="create"] :is([class*="content_"], [class*="scroller"], [class*="scrollerBase"]) { height: auto !important; min-height: 0 !important; max-height: none !important; flex: none !important; overflow: visible !important; }
+[data-sc-srv="create"] [data-sc-join-row] { margin-top: 8px; }
 `;
 
 const settings = definePluginSettings({
@@ -67,10 +71,15 @@ function tweakCreate(d: HTMLElement) {
         if (t === "Start from a template" || t === "Have an invite already?") hide(e);
     }
 
-    // the original footer is hidden; the row below clicks its button
-    hide(join.parentElement && join.parentElement !== own.parentElement ? join.parentElement : join);
+    // hide the original footer bar, all the way up to the part that does not hold Create My Own
+    let top: HTMLElement = join;
+    while (top.parentElement && top.parentElement !== d && !top.parentElement.contains(own)) top = top.parentElement;
+    hide(top);
 
-    const row = own.cloneNode(true) as HTMLElement;
+    // clone the whole row, not just the label button, so both rows are the same size
+    let src: HTMLElement = own;
+    while (src.parentElement && src.parentElement !== d && txt(src.parentElement) === "Create My Own") src = src.parentElement;
+    const row = src.cloneNode(true) as HTMLElement;
     row.setAttribute("data-sc-join-row", "");
     row.removeAttribute("data-sc-hide");
     const label = [...row.querySelectorAll("*")].find(e => !e.children.length && txt(e) === "Create My Own");
@@ -87,7 +96,7 @@ function tweakCreate(d: HTMLElement) {
         e.stopPropagation();
         join.click();
     }, true);
-    own.after(row);
+    src.after(row);
 }
 
 function tweakJoin(d: HTMLElement) {
@@ -134,7 +143,6 @@ function run() {
 }
 
 let obs: MutationObserver | undefined;
-let queued = false;
 
 export default definePlugin({
     name: "ShutcordServerDialogs",
@@ -146,11 +154,8 @@ export default definePlugin({
 
     start() {
         sheet.set(CSS);
-        obs = new MutationObserver(() => {
-            if (queued) return;
-            queued = true;
-            requestAnimationFrame(() => { queued = false; run(); });
-        });
+        // runs in the same task as the DOM change, before the browser paints, so the old dialog never flashes
+        obs = new MutationObserver(() => run());
         obs.observe(document.body, { childList: true, subtree: true });
         run();
     },
