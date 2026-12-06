@@ -175,14 +175,14 @@ function applyVars() {
     else if (s.avatarShape !== "default") css += "[class*='banner_'][class*='fill_']:not([data-sc-bn]){-webkit-mask-image:none !important;mask-image:none !important;}";
     if (s.flatStatus) css += "svg[class*='mask_'] > circle[fill='black']{display:none !important;}";
     // the custom status bubble on profiles; empty colours leave the look of the chosen style alone
-    css += `:root{--sc-bb-lift:${s.bubbleLift}px;--sc-bb-o:${s.bubbleOpacity}%;--sc-bb-fs:${({ small: 12, normal: 14, large: 16 } as Record<string, number>)[s.bubbleSize] ?? 14}px;`
+    css += `:root{--sc-bb-lift:${s.bubbleLift || (s.bubbleGlass || s.bubbleStyle === "glass" ? 26 : 0)}px;--sc-bb-o:${s.bubbleOpacity}%;--sc-bb-fs:${({ small: 12, normal: 14, large: 16 } as Record<string, number>)[s.bubbleSize] ?? 14}px;`
         + (/^#[0-9a-f]{6}$/i.test(s.bubbleBg) ? `--sc-bb-bgc:${s.bubbleBg};` : "")
         + (/^#[0-9a-f]{6}$/i.test(s.bubbleFg) ? `--sc-bb-fgc:${s.bubbleFg};` : "") + "}";
     vars.textContent = css;
 
     const root = document.documentElement;
     root.dataset.scBubble = s.bubbleGlass || s.bubbleStyle === "glass" ? "glass" : s.bubbleStyle;
-    root.dataset.scBubbleShape = s.bubbleShape;
+    root.dataset.scBubbleShape = s.bubbleCorners;
     root.dataset.scPopup = s.popup;
     root.dataset.scMotion = s.animations ? "on" : "off";
     root.dataset.scFx = s.effects;
@@ -971,13 +971,13 @@ const settings = definePluginSettings({
     },
     bubbleLift: {
         type: OptionType.SLIDER,
-        description: "Raise the bubble so it overlaps the banner (glass needs something behind it to blur)",
+        description: "Raise the bubble so it overlaps the banner. 0 = automatic: glass lifts itself, other styles stay put",
         markers: [0, 8, 16, 24, 32, 40],
         default: 0,
         stickToMarkers: false,
         onChange: apply
     },
-    bubbleShape: {
+    bubbleCorners: {
         type: OptionType.SELECT,
         description: "Bubble shape",
         options: [
