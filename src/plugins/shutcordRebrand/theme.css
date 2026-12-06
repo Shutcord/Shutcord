@@ -549,3 +549,11 @@ html:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="
     transition-property: opacity, transform !important;
 }
 html:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"]) * { backdrop-filter: none !important; }
+
+/* tooltips: mostly opaque and never animated, so the first frame can't show them clear before the blur lands */
+html:not(#sc)[data-sc-glass="on"] [class*="tooltip_"][class*="tooltip"] {
+    background-color: color-mix(in srgb, var(--sc-bg-3) max(var(--sc-gl-fill, 50%), 86%), transparent) !important;
+    animation: none !important;
+    transition: none !important;
+}
+html:not(#sc)[data-sc-glass="on"] [class*="tooltip_"][class*="tooltip"] * { animation: none !important; transition: none !important; }
