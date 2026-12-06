@@ -32,6 +32,8 @@ html[data-sc-hold] [role="dialog"]:not([data-sc-ready]) { opacity: 0 !important;
 /* after Create My Own, hold every dialog back until the Customize step is up, so the skipped step never flashes */
 html[data-sc-skipping] [role="dialog"]:not([data-sc-srv="customize"]) { opacity: 0 !important; pointer-events: none !important; transition: none !important; animation: none !important; }
 [data-sc-srv="customize"] { animation: none !important; }
+/* no open, scale or step-slide animations in these dialogs: nothing half-moved is ever on screen, and sizes measure true */
+[data-sc-srv], [data-sc-srv] *, html[data-sc-hold] [role="dialog"], html[data-sc-hold] [role="dialog"] * { animation: none !important; transition: none !important; }
 [data-sc-srv="tell"], [data-sc-srv="tell"] * { animation: none !important; transition: none !important; }
 /* shrink the dialogs to what is left in them */
 [data-sc-srv="create"], [data-sc-srv="join"] { height: auto !important; min-height: 0 !important; max-height: none !important; }
@@ -96,10 +98,9 @@ function tweakCreate(d: HTMLElement) {
     let src: HTMLElement = own;
     for (let e: HTMLElement | null = own; e && e !== d; e = e.parentElement) {
         const cs = getComputedStyle(e);
-        const r = e.getBoundingClientRect();
-        if (parseFloat(cs.borderTopWidth) > 0 && r.height >= 36 && r.width >= 200) { src = e; break; }
+        if (parseFloat(cs.borderTopWidth) > 0 && e.offsetHeight >= 36 && e.offsetWidth >= 200) { src = e; break; }
     }
-    const size = src.getBoundingClientRect();
+    const size = { height: src.offsetHeight };
     const row = src.cloneNode(true) as HTMLElement;
     row.setAttribute("data-sc-join-row", "");
     row.removeAttribute("data-sc-hide");
@@ -110,10 +111,10 @@ function tweakCreate(d: HTMLElement) {
     if (label) label.textContent = "Join a Server";
     const icon = row.querySelector("img, svg");
     if (icon) {
-        const r = icon.getBoundingClientRect();
+        const r = { width: (icon as HTMLElement).offsetWidth, height: (icon as HTMLElement).offsetHeight };
         const span = document.createElement("span");
         span.innerHTML = JOIN_ICON;
-        span.style.cssText = `display:inline-flex;flex:none;align-items:center;justify-content:center;width:${Math.round(r.width) || 24}px;height:${Math.round(r.height) || 24}px;color:#57f287`;
+        span.style.cssText = `display:inline-flex;flex:none;align-items:center;justify-content:center;width:${Math.round(r.width) || 24}px;height:${Math.round(r.height) || 24}px;margin-right:16px;color:#57f287`;
         icon.replaceWith(span);
     }
     row.addEventListener("click", e => {
@@ -149,6 +150,7 @@ function tweakTell(d: HTMLElement) {
 
 function kind(d: HTMLElement) {
     const t = d.textContent ?? "";
+    if (t.includes("Invite link") && d.querySelector("input")) return "join";
     if (t.includes("Create Your Server") && t.includes("Create My Own")) return "create";
     if (t.includes("Tell Us More About Your Server")) return "tell";
     if (t.includes("Customize Your Server")) return "customize";
@@ -161,6 +163,10 @@ function run() {
     for (const d of document.querySelectorAll<HTMLElement>('[role="dialog"]')) {
         const k = kind(d);
         if (!k) continue;
+        if (d.getAttribute("data-sc-srv") !== k) {
+            d.removeAttribute("data-sc-ready"); // a new step in the same dialog: hold it back until it is rewritten
+            hold();
+        }
         d.setAttribute("data-sc-srv", k);
         if (k === "customize") document.documentElement.removeAttribute("data-sc-skipping");
         if (k === "create") tweakCreate(d);
