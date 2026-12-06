@@ -25,7 +25,12 @@ const sheet = createSheet("sc-server-dialogs");
 
 const CSS = `
 [data-sc-hide] { display: none !important; }
+/* a dialog stays invisible until it has been rewritten, so the original never shows */
+[data-sc-srv]:not([data-sc-ready]) { opacity: 0 !important; }
 [data-sc-srv="tell"] { opacity: 0 !important; pointer-events: none !important; }
+/* after Create My Own, hold every dialog back until the Customize step is up, so the skipped step never flashes */
+html[data-sc-skipping] [role="dialog"]:not([data-sc-srv="customize"]) { opacity: 0 !important; pointer-events: none !important; transition: none !important; animation: none !important; }
+[data-sc-srv="customize"] { animation: none !important; }
 [data-sc-srv="tell"], [data-sc-srv="tell"] * { animation: none !important; transition: none !important; }
 /* shrink the dialogs to what is left in them */
 [data-sc-srv="create"], [data-sc-srv="join"] { height: auto !important; min-height: 0 !important; max-height: none !important; }
@@ -42,7 +47,7 @@ const settings = definePluginSettings({
     }
 });
 
-const JOIN_ICON = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h12m0 0-5-5m5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const JOIN_ICON = '<svg width="100%" height="100%" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="currentColor" opacity=".18"/><path d="M7 12h9m0 0-3.5-3.5M16 12l-3.5 3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 const txt = (e: Element) => (e.textContent ?? "").trim();
 const hide = (e: Element | null | undefined) => e?.setAttribute("data-sc-hide", "");
@@ -76,19 +81,28 @@ function tweakCreate(d: HTMLElement) {
     while (top.parentElement && top.parentElement !== d && !top.parentElement.contains(own)) top = top.parentElement;
     hide(top);
 
-    // clone the whole row, not just the label button, so both rows are the same size
+    own.addEventListener("click", () => {
+        document.documentElement.setAttribute("data-sc-skipping", "");
+        setTimeout(() => document.documentElement.removeAttribute("data-sc-skipping"), 2500);
+    }, true);
+
+    // clone the whole visible row (the tallest ancestor that holds only this one button) so both rows are the same size
+    const visibleButtons = (e: Element) => buttons(e).filter(b => txt(b) && !b.closest("[data-sc-hide]"));
     let src: HTMLElement = own;
-    while (src.parentElement && src.parentElement !== d && txt(src.parentElement) === "Create My Own") src = src.parentElement;
+    while (src.parentElement && src.parentElement !== d && src.parentElement.getBoundingClientRect().height <= 90 && visibleButtons(src.parentElement).length === 1) src = src.parentElement;
+    const size = src.getBoundingClientRect();
     const row = src.cloneNode(true) as HTMLElement;
     row.setAttribute("data-sc-join-row", "");
     row.removeAttribute("data-sc-hide");
+    row.style.minHeight = `${Math.round(size.height)}px`;
     const label = [...row.querySelectorAll("*")].find(e => !e.children.length && txt(e) === "Create My Own");
     if (label) label.textContent = "Join a Server";
     const icon = row.querySelector("img, svg");
     if (icon) {
+        const r = icon.getBoundingClientRect();
         const span = document.createElement("span");
         span.innerHTML = JOIN_ICON;
-        span.style.cssText = "display:inline-flex;width:32px;justify-content:center;color:var(--sc-text-dim, #a1a1aa)";
+        span.style.cssText = `display:inline-flex;flex:none;align-items:center;justify-content:center;width:${Math.round(r.width) || 24}px;height:${Math.round(r.height) || 24}px;color:#57f287`;
         icon.replaceWith(span);
     }
     row.addEventListener("click", e => {
@@ -125,6 +139,7 @@ function kind(d: HTMLElement) {
     const t = d.textContent ?? "";
     if (t.includes("Create Your Server") && t.includes("Create My Own")) return "create";
     if (t.includes("Tell Us More About Your Server")) return "tell";
+    if (t.includes("Customize Your Server")) return "customize";
     if (t.includes("Join a Server") && d.querySelector("input")) return "join";
     return null;
 }
@@ -135,9 +150,14 @@ function run() {
         const k = kind(d);
         if (!k) continue;
         d.setAttribute("data-sc-srv", k);
+        if (!d.hasAttribute("data-sc-seen")) {
+            d.setAttribute("data-sc-seen", "");
+            setTimeout(() => d.setAttribute("data-sc-ready", ""), 90);
+        }
+        if (k === "customize") document.documentElement.removeAttribute("data-sc-skipping");
         if (k === "create") tweakCreate(d);
         else if (k === "join") tweakJoin(d);
-        else tweakTell(d);
+        else if (k === "tell") tweakTell(d);
         if (k === "tell") setTimeout(() => d.removeAttribute("data-sc-srv"), 1500); // never leave it hidden
     }
 }
@@ -165,6 +185,7 @@ export default definePlugin({
         sheet.clear();
         for (const e of document.querySelectorAll("[data-sc-hide]")) e.removeAttribute("data-sc-hide");
         for (const e of document.querySelectorAll("[data-sc-join-row]")) e.remove();
-        for (const e of document.querySelectorAll("[data-sc-srv]")) e.removeAttribute("data-sc-srv");
+        for (const e of document.querySelectorAll("[data-sc-srv]")) for (const a of ["data-sc-srv", "data-sc-seen", "data-sc-ready"]) e.removeAttribute(a);
+        document.documentElement.removeAttribute("data-sc-skipping");
     }
 });
