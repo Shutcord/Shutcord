@@ -27,6 +27,7 @@ const CSS = `
 [data-sc-hide] { display: none !important; }
 /* a dialog stays invisible until it has been rewritten, so the original never shows */
 [data-sc-srv]:not([data-sc-ready]) { opacity: 0 !important; }
+html[data-sc-hold] [role="dialog"]:not([data-sc-ready]) { opacity: 0 !important; pointer-events: none !important; transition: none !important; animation: none !important; }
 [data-sc-srv="tell"] { opacity: 0 !important; pointer-events: none !important; }
 /* after Create My Own, hold every dialog back until the Customize step is up, so the skipped step never flashes */
 html[data-sc-skipping] [role="dialog"]:not([data-sc-srv="customize"]) { opacity: 0 !important; pointer-events: none !important; transition: none !important; animation: none !important; }
@@ -54,6 +55,11 @@ const hide = (e: Element | null | undefined) => e?.setAttribute("data-sc-hide", 
 
 function buttons(root: Element) {
     return [...root.querySelectorAll<HTMLElement>('[role="button"], button, a')];
+}
+
+function hold() {
+    document.documentElement.setAttribute("data-sc-hold", "");
+    setTimeout(() => document.documentElement.removeAttribute("data-sc-hold"), 1500);
 }
 
 function tweakCreate(d: HTMLElement) {
@@ -86,15 +92,20 @@ function tweakCreate(d: HTMLElement) {
         setTimeout(() => document.documentElement.removeAttribute("data-sc-skipping"), 2500);
     }, true);
 
-    // clone the whole visible row (the tallest ancestor that holds only this one button) so both rows are the same size
-    const visibleButtons = (e: Element) => buttons(e).filter(b => txt(b) && !b.closest("[data-sc-hide]"));
+    // the row people see is the nearest ancestor with a border: clone that, so the size and look are identical
     let src: HTMLElement = own;
-    while (src.parentElement && src.parentElement !== d && src.parentElement.getBoundingClientRect().height <= 90 && visibleButtons(src.parentElement).length === 1) src = src.parentElement;
+    for (let e: HTMLElement | null = own; e && e !== d; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        const r = e.getBoundingClientRect();
+        if (parseFloat(cs.borderTopWidth) > 0 && r.height >= 36 && r.width >= 200) { src = e; break; }
+    }
     const size = src.getBoundingClientRect();
     const row = src.cloneNode(true) as HTMLElement;
     row.setAttribute("data-sc-join-row", "");
     row.removeAttribute("data-sc-hide");
+    row.style.height = `${Math.round(size.height)}px`;
     row.style.minHeight = `${Math.round(size.height)}px`;
+    row.style.boxSizing = "border-box";
     const label = [...row.querySelectorAll("*")].find(e => !e.children.length && txt(e) === "Create My Own");
     if (label) label.textContent = "Join a Server";
     const icon = row.querySelector("img, svg");
@@ -108,6 +119,7 @@ function tweakCreate(d: HTMLElement) {
     row.addEventListener("click", e => {
         e.preventDefault();
         e.stopPropagation();
+        hold();
         join.click();
     }, true);
     src.after(row);
@@ -150,19 +162,26 @@ function run() {
         const k = kind(d);
         if (!k) continue;
         d.setAttribute("data-sc-srv", k);
-        if (!d.hasAttribute("data-sc-seen")) {
-            d.setAttribute("data-sc-seen", "");
-            setTimeout(() => d.setAttribute("data-sc-ready", ""), 90);
-        }
         if (k === "customize") document.documentElement.removeAttribute("data-sc-skipping");
         if (k === "create") tweakCreate(d);
         else if (k === "join") tweakJoin(d);
         else if (k === "tell") tweakTell(d);
+        if (!d.hasAttribute("data-sc-ready") && k !== "tell" && (k !== "create" || d.querySelector("[data-sc-join-row]")) && (k !== "join" || d.querySelector("[data-sc-hide]") || d.querySelector("input"))) {
+            d.setAttribute("data-sc-ready", "");
+            document.documentElement.removeAttribute("data-sc-hold");
+        }
         if (k === "tell") setTimeout(() => d.removeAttribute("data-sc-srv"), 1500); // never leave it hidden
     }
 }
 
 let obs: MutationObserver | undefined;
+
+function onAddClick(e: MouseEvent) {
+    const el = e.target as HTMLElement | null;
+    if (!el?.closest) return;
+    const b = el.closest('[data-list-item-id="guildsnav___create-join-button"], [aria-label="Add a Server"]');
+    if (b) hold();
+}
 
 export default definePlugin({
     name: "ShutcordServerDialogs",
@@ -174,6 +193,7 @@ export default definePlugin({
 
     start() {
         sheet.set(CSS);
+        document.addEventListener("click", onAddClick, true);
         // runs in the same task as the DOM change, before the browser paints, so the old dialog never flashes
         obs = new MutationObserver(() => run());
         obs.observe(document.body, { childList: true, subtree: true });
@@ -182,6 +202,8 @@ export default definePlugin({
 
     stop() {
         obs?.disconnect();
+        document.removeEventListener("click", onAddClick, true);
+        document.documentElement.removeAttribute("data-sc-hold");
         sheet.clear();
         for (const e of document.querySelectorAll("[data-sc-hide]")) e.removeAttribute("data-sc-hide");
         for (const e of document.querySelectorAll("[data-sc-join-row]")) e.remove();
