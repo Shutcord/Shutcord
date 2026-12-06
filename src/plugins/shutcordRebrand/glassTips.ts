@@ -45,14 +45,21 @@ function hide() {
     tip?.removeAttribute("data-on");
 }
 
+/** Discord creates a tooltip at 0,0 and moves it a moment later: only a settled position counts */
 function place(layer: HTMLElement) {
     const t = el();
     const box = layer.querySelector<HTMLElement>('[class*="tooltip_"]') ?? layer;
     const r = box.getBoundingClientRect();
+    if (r.width < 2 || (r.left < 2 && r.top < 2)) {
+        t.removeAttribute("data-on");
+        return false;
+    }
     t.style.left = `${Math.round(r.left)}px`;
     t.style.top = `${Math.round(r.top)}px`;
     t.style.minWidth = `${Math.round(r.width)}px`;
     t.style.minHeight = `${Math.round(r.height)}px`;
+    t.setAttribute("data-on", "");
+    return true;
 }
 
 let shownHtml = "";
@@ -84,8 +91,7 @@ function show(layer: HTMLElement) {
     if (!box) return;
     copyContent(box);
     current = layer;
-    place(layer);
-    t.setAttribute("data-on", "");
+    t.removeAttribute("data-on"); // shown by place() once the position is real
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(follow);
 }

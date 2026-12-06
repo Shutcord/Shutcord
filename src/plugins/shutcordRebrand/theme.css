@@ -628,3 +628,6 @@ html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([cl
 }
 @keyframes sc-pop-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
 html[data-sc-motion="off"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) { animation: none !important; }
+
+/* settings: the top bar (title and close button) is solid too */
+html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="contentHeader_"] { background: transparent !important; border-bottom: 1px solid rgba(255, 255, 255, .08) !important; }
