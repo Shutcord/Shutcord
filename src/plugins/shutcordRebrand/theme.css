@@ -430,10 +430,10 @@ html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"] [class*="
     line-height: calc(var(--sc-bb-fs, 14px) + 4px) !important;
 }
 html[data-sc-bubble="outline"] { --sc-bb-bg: transparent; --sc-bb-line: var(--sc-accent); }
-html[data-sc-bubble="glass"] { --sc-bb-bg: rgba(255, 255, 255, .16); --sc-bb-fg: #fff; --sc-bb-line: rgba(255, 255, 255, .34); }
+html[data-sc-bubble="glass"] { --sc-bb-bg: rgba(255, 255, 255, .24); --sc-bb-fg: #fff; --sc-bb-line: rgba(255, 255, 255, .34); }
 html[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) {
     backdrop-filter: blur(18px) saturate(180%) brightness(1.08);
-    background-image: linear-gradient(160deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 55%) !important;
+    background-image: linear-gradient(160deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, .04) 60%, rgba(255, 255, 255, .14)) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(255, 255, 255, .08), 0 6px 18px rgba(0, 0, 0, .22) !important;
     text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
 }
@@ -461,3 +461,16 @@ html[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*
 /* bubble shape: Discord's own unless chosen; squircle uses true superellipse corners where the browser has them */
 html[data-sc-bubble-shape="squircle"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { border-radius: 18px !important; corner-shape: squircle; }
 html[data-sc-bubble-shape="pill"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { border-radius: 999px !important; }
+
+/* Discord clips the bubble (overflow: hidden), which hides the tail: let it out and draw the two circles ourselves, down and to the left towards the avatar */
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { position: relative; overflow: visible !important; }
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before,
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: auto !important;
+    display: block !important;
+    pointer-events: none;
+}
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before { width: 12px !important; height: 12px !important; left: -9px !important; bottom: -9px !important; }
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { width: 7px !important; height: 7px !important; left: -20px !important; bottom: -18px !important; }
