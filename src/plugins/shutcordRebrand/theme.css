@@ -440,11 +440,6 @@ html[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*
 html[data-sc-bubble="accent"] { --sc-bb-bg: var(--sc-accent); --sc-bb-fg: #0b0b0d; --sc-bb-line: transparent; }
 html[data-sc-bubble="flat"] { --sc-bb-bg: var(--sc-bg-3); }
 
-@keyframes sc-bb-float { 50% { translate: 0 -3px; } }
-@keyframes sc-bb-pop { from { opacity: 0; scale: .85; } }
-html[data-sc-bubble-motion="float"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { animation: sc-bb-float 3.2s ease-in-out infinite; }
-html[data-sc-bubble-motion="pop"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { animation: sc-bb-pop .22s cubic-bezier(.2, .8, .2, 1); }
-
 /* the two small tail circles are the bubble's own ::before / ::after: same fill and outline */
 html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before,
 html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after {
