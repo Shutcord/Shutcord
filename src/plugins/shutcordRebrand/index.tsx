@@ -181,7 +181,7 @@ function applyVars() {
     vars.textContent = css;
 
     const root = document.documentElement;
-    root.dataset.scBubble = s.bubbleStyle;
+    root.dataset.scBubble = s.bubbleGlass || s.bubbleStyle === "glass" ? "glass" : s.bubbleStyle;
     root.dataset.scBubbleShape = s.bubbleShape;
     root.dataset.scBubbleMotion = s.bubbleMotion;
     root.dataset.scPopup = s.popup;
@@ -960,9 +960,14 @@ const settings = definePluginSettings({
             { label: "Discord's own", value: "default", default: true },
             { label: "Flat", value: "flat" },
             { label: "Outline", value: "outline" },
-            { label: "Glass", value: "glass" },
             { label: "Accent", value: "accent" }
         ],
+        onChange: apply
+    },
+    bubbleGlass: {
+        type: OptionType.BOOLEAN,
+        description: "iOS glass: a frosted, see-through bubble that blurs what's behind it (replaces the style above)",
+        default: false,
         onChange: apply
     },
     bubbleShape: {
