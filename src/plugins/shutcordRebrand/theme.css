@@ -469,8 +469,8 @@ html[data-sc-bubble-shape="pill"] [class*="outer_"]:has(> [class*="inner_"] > [c
 
 /* Discord clips the bubble (overflow: hidden) and puts its two tail circles outside it, above the top left corner: let them show, at Discord's own spots */
 html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { overflow: visible !important; }
-html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before { width: 12px; height: 12px; top: -11px; left: 14px; }
-html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { width: 6px; height: 6px; top: -20px; left: 6px; }
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before { width: 22px; height: 11px; top: -11px; left: 12px; border-radius: 11px 11px 0 0 !important; border-bottom: 0 !important; }
+html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { width: 6px; height: 6px; top: -17px; left: 2px; }
 
 /* lift: a visual shift only, layout is untouched; the tail circles move with the bubble */
 html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { translate: 0 calc(var(--sc-bb-lift, 0px) * -1); }
@@ -508,4 +508,14 @@ html[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="tooltip_"
     background: color-mix(in srgb, var(--background-floating, #17171a) 68%, transparent) !important;
     backdrop-filter: blur(var(--sc-blur, 14px)) saturate(160%);
     -webkit-backdrop-filter: blur(var(--sc-blur, 14px)) saturate(160%);
+}
+
+/* the Glass option on dialogs: translucent panel over the blurred, dimmed app */
+html[data-sc-glass="on"] :is([class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"]):not([class*="userProfile"], [class*="profile"]) {
+    background: color-mix(in srgb, var(--modal-background, var(--background-surface-high, var(--background-floating, #1b1b1f))) 58%, transparent) !important;
+    backdrop-filter: blur(var(--sc-blur, 14px)) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(var(--sc-blur, 14px)) saturate(160%) !important;
+}
+html[data-sc-glass="on"] [class*="modal_"][role="dialog"] :is([class*="footer_"], [class*="header_"], [class*="content_"]):not([class*="statusText_"]) {
+    background: transparent !important;
 }
