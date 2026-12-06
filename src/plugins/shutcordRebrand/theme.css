@@ -557,3 +557,19 @@ html:not(#sc)[data-sc-glass="on"] [class*="tooltip_"][class*="tooltip"] {
     transition: none !important;
 }
 html:not(#sc)[data-sc-glass="on"] [class*="tooltip_"][class*="tooltip"] * { animation: none !important; transition: none !important; }
+
+/* glass flicker: a parent that fades in (opacity under 1) is a backdrop root, so the blur inside it shows nothing until the fade ends. No fades on the layers that hold glass. */
+html:not(#sc)[data-sc-glass="on"] :is([class*="layer_"], [class*="tooltipContainer"], [class*="layerContainer"]):has(:is([role="menu"], [role="listbox"], [class*="tooltip_"][class*="tooltip"], [class*="popout_"], [role="dialog"])) {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+}
+html:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="tooltip_"][class*="tooltip"], [class*="popout_"], [role="dialog"]) { animation: none !important; transition: none !important; }
+
+/* settings window: the layer that holds the settings tab list */
+html:not(#sc)[data-sc-glass="on"] [class*="layer_"]:has([role="tablist"][aria-label*="Settings"]) {
+    background-color: color-mix(in srgb, var(--sc-bg-2) var(--sc-gl-fill, 50%), transparent) !important;
+    backdrop-filter: blur(min(var(--sc-blur, 16px), 10px)) !important;
+    -webkit-backdrop-filter: blur(min(var(--sc-blur, 16px), 10px)) !important;
+}
+html:not(#sc)[data-sc-glass="on"] [class*="layer_"]:has([role="tablist"][aria-label*="Settings"]) :is([class*="sidebarRegion"], [class*="contentRegion"], [class*="sidebar_"], [class*="content_"], [class*="base_"], [class*="container_"]) { background: transparent !important; }
