@@ -63,6 +63,7 @@ function place(layer: HTMLElement) {
 }
 
 let shownHtml = "";
+let lastOpacity = 0;
 
 function boxOf(layer: HTMLElement) {
     return layer.querySelector<HTMLElement>('[class*="tooltip_"]');
@@ -78,8 +79,10 @@ function copyContent(box: HTMLElement) {
 function follow() {
     if (!current) return;
     const box = current.isConnected ? boxOf(current) : null;
-    // gone: removed from the page, or Discord has faded it out (sliders keep theirs in the page)
-    if (!box || parseFloat(getComputedStyle(box).opacity) < 0.1 || getComputedStyle(current).display === "none") return hide();
+    const op = box ? parseFloat(getComputedStyle(box).opacity) : 0;
+    // gone: removed from the page, or Discord has started fading it out (it only ever fades out after you leave)
+    if (!box || op < 0.1 || op < lastOpacity - 0.01 || getComputedStyle(current).display === "none") return hide();
+    lastOpacity = op;
     if (box.innerHTML !== shownHtml) copyContent(box); // a slider's value changes while you drag
     place(current);
     frame = requestAnimationFrame(follow);
@@ -91,6 +94,7 @@ function show(layer: HTMLElement) {
     if (!box) return;
     copyContent(box);
     current = layer;
+    lastOpacity = 0;
     t.removeAttribute("data-on"); // shown by place() once the position is real
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(follow);
@@ -100,7 +104,7 @@ function onPointer() {
     if (current) return;
     for (const layer of document.querySelectorAll<HTMLElement>(LAYER)) {
         const box = boxOf(layer);
-        if (box && parseFloat(getComputedStyle(box).opacity) > 0.5) return show(layer);
+        if (box && parseFloat(getComputedStyle(box).opacity) > 0.95) return show(layer);
     }
 }
 
