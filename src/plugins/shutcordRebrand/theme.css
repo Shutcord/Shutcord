@@ -430,9 +430,9 @@ html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"] [class*="
     line-height: calc(var(--sc-bb-fs, 14px) + 4px) !important;
 }
 html[data-sc-bubble="outline"] { --sc-bb-bg: transparent; --sc-bb-line: var(--sc-accent); }
-html[data-sc-bubble="glass"] { --sc-bb-bg: rgba(255, 255, 255, .24); --sc-bb-fg: #fff; --sc-bb-line: rgba(255, 255, 255, .34); }
+html[data-sc-bubble="glass"] { --sc-bb-bg: rgba(255, 255, 255, .09); --sc-bb-fg: #fff; --sc-bb-line: rgba(255, 255, 255, .5); }
 html[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) {
-    backdrop-filter: blur(18px) saturate(180%) brightness(1.08);
+    backdrop-filter: blur(10px) saturate(240%) brightness(1.3) contrast(1.05);
     background-image: linear-gradient(160deg, rgba(255, 255, 255, .38), rgba(255, 255, 255, .04) 60%, rgba(255, 255, 255, .14)) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(255, 255, 255, .08), 0 6px 18px rgba(0, 0, 0, .22) !important;
     text-shadow: 0 1px 2px rgba(0, 0, 0, .35);
@@ -451,7 +451,7 @@ html[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="outer_"]:has(> [cl
     box-sizing: border-box;
 }
 html[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::before,
-html[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { backdrop-filter: blur(18px) saturate(180%); background-image: none !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4) !important; }
+html[data-sc-bubble="glass"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"])::after { backdrop-filter: blur(10px) saturate(240%) brightness(1.3); background-image: none !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4) !important; }
 
 /* bubble shape: Discord's own unless chosen; squircle uses true superellipse corners where the browser has them */
 html[data-sc-bubble-shape="squircle"] [class*="outer_"]:has(> [class*="inner_"] > [class*="content_"] > [class*="statusText_"]) { border-radius: 18px !important; corner-shape: squircle; }
