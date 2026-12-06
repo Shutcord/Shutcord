@@ -540,3 +540,10 @@ html:not(#sc)[data-sc-glass="on"] [class*="standardSidebarView_"] {
 html:not(#sc)[data-sc-glass="on"] [class*="standardSidebarView_"] :is([class*="sidebarRegion_"], [class*="contentRegion_"], [class*="contentColumn"], [class*="contentRegionScroller"], [class*="sidebar_"]) {
     background: transparent !important;
 }
+
+/* glass: keep the blur on its own layer and never animate it, so hovering does not flash the glass clear */
+html:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="popout_"], [class*="tooltip_"][class*="tooltip"], [class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"], [class*="standardSidebarView_"]) {
+    will-change: backdrop-filter;
+    transition-property: opacity, transform !important;
+}
+html:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"]) * { backdrop-filter: none !important; }
