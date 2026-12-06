@@ -516,3 +516,27 @@ html:not(#sc)[data-sc-bubble]:not([data-sc-bubble="default"]) [class*="editable_
 :is([class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"]) :is([class*="header_"], [class*="content_"]):not([class*="statusText_"]):not([class*="editable_"]) { background: transparent !important; }
 :is([class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"]) [role="button"][class*="option"], 
 :is([class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"]) [class*="optionButton"] { background: var(--sc-bg-3) !important; border: 1px solid var(--sc-line) !important; border-radius: calc(var(--sc-radius) - 2px) !important; }
+
+/* ---------- liquid glass for menus, popups, dialogs and the settings window ---------- */
+/* strength (--sc-gl-fill) and blur (--sc-blur) come from the settings; the :not(#sc) keeps Discord from repainting it */
+html:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="popout_"]:not([class*="userPopout"]):not([class*="popoutContainer"]), [class*="tooltip_"][class*="tooltip"], [class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"]):not([class*="userProfile"]):not([class*="profile"]) {
+    background-color: color-mix(in srgb, var(--sc-bg-3) var(--sc-gl-fill, 50%), transparent) !important;
+    background-image: radial-gradient(120% 140% at 12% 0%, rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 55%) !important;
+    backdrop-filter: blur(var(--sc-blur, 16px)) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(var(--sc-blur, 16px)) saturate(160%) !important;
+    border: 1px solid rgba(255, 255, 255, .14) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 14px 38px rgba(0, 0, 0, .4) !important;
+}
+/* the parts inside a dialog must not paint over the glass */
+html:not(#sc)[data-sc-glass="on"] :is([class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"]):not([class*="userProfile"]):not([class*="profile"]) :is([class*="header_"], [class*="content_"], [class*="footer_"], [class*="footerContainer"], [class*="scroller"]):not([class*="statusText_"]) {
+    background: transparent !important;
+}
+/* settings window: sidebar and page become panes of glass over the blurred app */
+html:not(#sc)[data-sc-glass="on"] [class*="standardSidebarView_"] {
+    background-color: color-mix(in srgb, var(--sc-bg-2) var(--sc-gl-fill, 50%), transparent) !important;
+    backdrop-filter: blur(var(--sc-blur, 16px)) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(var(--sc-blur, 16px)) saturate(160%) !important;
+}
+html:not(#sc)[data-sc-glass="on"] [class*="standardSidebarView_"] :is([class*="sidebarRegion_"], [class*="contentRegion_"], [class*="contentColumn"], [class*="contentRegionScroller"], [class*="sidebar_"]) {
+    background: transparent !important;
+}
