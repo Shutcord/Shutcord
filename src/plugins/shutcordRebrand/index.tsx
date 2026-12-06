@@ -164,7 +164,7 @@ function applyVars() {
     const border = s.borders === "none" ? "transparent" : s.borders === "strong" ? "rgba(255,255,255,.16)" : "rgba(255,255,255,.07)";
     const strong = s.borders === "none" ? "transparent" : s.borders === "strong" ? "rgba(255,255,255,.26)" : "rgba(255,255,255,.12)";
 
-    let css = `:root{--sc-radius:${s.radius}px;--sc-blur:${s.glass ? s.glassBlur : 0}px;--sc-gl-fill:${Math.round(100 - s.glassStrength * 0.93)}%;--sc-accent:${accent};`
+    let css = `:root{--sc-radius:${s.radius}px;--sc-blur:${s.glass ? Math.min(s.glassBlur, 24) : 0}px;--sc-gl-fill:${Math.round(100 - s.glassStrength * 0.93)}%;--sc-accent:${accent};`
         + `--sc-bg-0:${p[0]};--sc-bg-1:${p[1]};--sc-bg-2:${p[2]};--sc-bg-3:${p[3]};--sc-bg-4:${p[4]};--sc-bg-5:${p[5]};`
         + `--sc-text:${p[6]};--sc-text-dim:${p[7]};--sc-text-faint:${p[8]};--sc-line:${border};--sc-line-strong:${strong};}`;
 
@@ -916,9 +916,9 @@ const settings = definePluginSettings({
     },
     glassBlur: {
         type: OptionType.SLIDER,
-        description: "How much the glass blurs what is behind it (px)",
-        markers: [0, 8, 16, 24, 32, 40],
-        default: 16,
+        description: "How much the glass blurs what is behind it (px). Capped at 24: larger blurs make the glass flash clear for a moment over text",
+        markers: [0, 6, 12, 18, 24],
+        default: 14,
         stickToMarkers: false,
         onChange: apply
     },
