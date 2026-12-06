@@ -183,7 +183,6 @@ function applyVars() {
     const root = document.documentElement;
     root.dataset.scBubble = s.bubbleGlass || s.bubbleStyle === "glass" ? "glass" : s.bubbleStyle;
     root.dataset.scBubbleShape = s.bubbleShape;
-    root.dataset.scBubbleMotion = s.bubbleMotion;
     root.dataset.scPopup = s.popup;
     root.dataset.scMotion = s.animations ? "on" : "off";
     root.dataset.scFx = s.effects;
@@ -998,16 +997,6 @@ const settings = definePluginSettings({
         ],
         onChange: apply
     },
-    bubbleMotion: {
-        type: OptionType.SELECT,
-        description: "Bubble motion",
-        options: [
-            { label: "None", value: "none", default: true },
-            { label: "Float gently", value: "float" },
-            { label: "Pop in", value: "pop" }
-        ],
-        onChange: apply
-    },
     bubbleBg: { type: OptionType.STRING, description: "", default: "", hidden: true },
     bubbleFg: { type: OptionType.STRING, description: "", default: "", hidden: true },
     bubbleColors: {
@@ -1213,7 +1202,6 @@ export default definePlugin({
         delete d.scDots;
         delete d.scBubble;
         delete d.scBubbleShape;
-        delete d.scBubbleMotion;
         delete d.scDrawer;
     }
 });
