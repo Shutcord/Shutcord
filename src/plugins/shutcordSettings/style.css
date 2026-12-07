@@ -118,3 +118,19 @@ html[data-sc-motion="off"] #sc-set, html[data-sc-motion="off"] #sc-set * , html[
 #sc-set :is([class*="slider"], [class*="Slider"], [role="slider"], [class*="bar_"], [class*="track"]), #sc-set :is([class*="slider"], [class*="Slider"]) * { outline: none !important; box-shadow: none; }
 #sc-set [class*="slider"][class*="focus"], #sc-set [class*="Slider"][class*="focus"], #sc-set [class*="focusRing"] { outline: none !important; border-color: transparent !important; box-shadow: none !important; }
 #sc-set [role="slider"]:focus-visible { box-shadow: 0 0 0 4px color-mix(in srgb, var(--sc-accent, #8b8bff) 35%, transparent) !important; }
+
+/* Discord group: link rows and rebuilt pages */
+#sc-set .tab .ico { flex: none; width: 20px; height: 20px; }
+#sc-set .tab .ext { margin-left: auto; font-size: 13px; opacity: .55; }
+#sc-set .dp-row { display: flex; align-items: center; gap: 14px; }
+#sc-set .dp-row small { display: block; font-size: 12px; color: var(--sc-text-dim, #a1a1aa); }
+#sc-set .dp-row b { display: block; font-size: 14px; color: #fafafa; font-weight: 600; margin-top: 2px; }
+#sc-set .dp-row .grow { flex: 1; min-width: 0; }
+#sc-set .dp-btn { flex: none; height: 34px; }
+#sc-set .dp-avatar { border-radius: 50%; object-fit: cover; background: var(--sc-bg-4, #232327); }
+#sc-set .dp-chips { display: grid; gap: 8px; padding: 8px 0 12px; }
+#sc-set .dp-chip { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; font: inherit; text-align: left; color: var(--sc-text, #e4e4e7); background: rgba(255,255,255,.04); border: 1px solid var(--sc-line, rgba(255,255,255,.08)); border-radius: calc(var(--sc-radius, 12px) - 2px); cursor: pointer; transition: background-color .14s ease, border-color .14s ease, transform .1s ease; }
+#sc-set .dp-chip small { font-size: 12px; color: var(--sc-text-dim, #a1a1aa); }
+#sc-set .dp-chip:hover { background: rgba(255,255,255,.08); }
+#sc-set .dp-chip:active { transform: scale(.985); }
+#sc-set .dp-chip.on { border-color: var(--sc-accent, #8b8bff); background: color-mix(in srgb, var(--sc-accent, #8b8bff) 14%, transparent); }

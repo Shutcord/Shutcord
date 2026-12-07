@@ -19,6 +19,7 @@
 import { isPluginEnabled, plugins as allPlugins } from "@api/PluginManager";
 import ErrorBoundary from "@components/ErrorBoundary";
 import { openPluginModal } from "@components/settings/tabs/plugins/PluginModal";
+import { openSettingsPage } from "@plugins/commandPalette/commands/openSettings";
 import { LOGO_IMAGE } from "@components/settings/tabs/shutcord/art";
 import { IconProps } from "@utils/types";
 import { React, useEffect, useMemo, useRef, useState } from "@webpack/common";
@@ -29,7 +30,9 @@ export interface WindowTab {
     group: string;
     title: string;
     Component: ComponentType<{}>;
-    Icon: ComponentType<IconProps>;
+    Icon?: ComponentType<IconProps>;
+    /** a link to one of Discord's own pages instead of a page of this window */
+    route?: string;
 }
 
 const Close = () => (
@@ -127,14 +130,14 @@ export function SettingsWindow({ tabs, initial, onClose, host }: {
                                 {(i === 0 || shown[i - 1].group !== t.group) && !q && <div className="grp">{t.group}</div>}
                                 <button
                                     role="tab"
-                                    aria-selected={t.key === cur.key}
-                                    className={"tab" + (t.key === cur.key ? " on" : "")}
+                                    aria-selected={!t.route && t.key === cur.key}
+                                    className={"tab" + (!t.route && t.key === cur.key ? " on" : "")}
                                     style={{ animationDelay: `${i * 18}ms` }}
-                                    onClick={() => go(t.key)}
+                                    onClick={() => t.route ? openSettingsPage(t.route, t.title).then(ok => ok && onClose(false)) : go(t.key)}
                                     onKeyDown={arrows}
                                 >
-                                    <t.Icon width={20} height={20} />
-                                    {t.title}
+                                    {t.Icon ? <t.Icon width={20} height={20} /> : <span className="ico" />}
+                                    {t.title}{t.route && <span className="ext">&#8599;</span>}
                                 </button>
                             </React.Fragment>
                         ))}
