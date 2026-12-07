@@ -109,6 +109,8 @@ function ExcludedPluginsList({ search }: { search: string; }) {
     );
 }
 
+const PINNED_PLUGIN = "ShutcordRebrand";
+
 function PluginSettings({ onlyEnabled = false }: { onlyEnabled?: boolean; }) {
     const settings = useSettings();
     const changeRef = useRef<ChangeList<string>>(null);
@@ -177,6 +179,7 @@ function PluginSettings({ onlyEnabled = false }: { onlyEnabled?: boolean; }) {
         return lodash.isEqual(newPlugins, sortedPluginNames) ? [] : newPlugins;
     }));
 
+    const pinned = [] as JSX.Element[];
     const enabledPlugins = [] as JSX.Element[];
     const customPlugins = [] as JSX.Element[];
     const plugins = [] as JSX.Element[];
@@ -228,9 +231,13 @@ function PluginSettings({ onlyEnabled = false }: { onlyEnabled?: boolean; }) {
         } else if (searchValue.view === "custom") {
             continue;
         } else if (onlyEnabled) {
-            if (isPluginEnabled(p.name) && inSource(origin, searchValue.source)) enabledPlugins.push(makeCard(p));
+            if (isPluginEnabled(p.name) && inSource(origin, searchValue.source)) {
+                if (p.name === PINNED_PLUGIN) enabledPlugins.unshift(makeCard(p));
+                else enabledPlugins.push(makeCard(p));
+            }
         } else if (inSource(origin, searchValue.source)) {
-            plugins.push(makeCard(p));
+            if (p.name === PINNED_PLUGIN) pinned.push(makeCard(p));
+            else plugins.push(makeCard(p));
         }
     }
 
@@ -287,9 +294,14 @@ function PluginSettings({ onlyEnabled = false }: { onlyEnabled?: boolean; }) {
 
             {!onlyEnabled && searchValue.view === "all" && <>
 
+            {pinned.length > 0 && <>
+                <Heading tag="h4" className={classes(Margins.top20, Margins.bottom8)}>Pinned</Heading>
+                <div className={cl("grid")}>{pinned}</div>
+            </>}
+
             <Heading tag="h4" className={classes(Margins.top20, Margins.bottom8)}>Plugins ({plugins.length})</Heading>
 
-            {plugins.length || enabledPlugins.length || customPlugins.length || requiredPlugins.length
+            {plugins.length || pinned.length || enabledPlugins.length || customPlugins.length || requiredPlugins.length
                 ? (
                     <div className={cl("grid")}>
                         {plugins.length
