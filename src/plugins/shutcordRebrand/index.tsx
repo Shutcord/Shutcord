@@ -186,6 +186,7 @@ function applyVars() {
     root.dataset.scPopup = s.popup;
     root.dataset.scMotion = s.animations ? "on" : "off";
     root.dataset.scFx = s.effects;
+    root.dataset.scSettings = s.settingsRestyle ? "on" : "off";
     root.dataset.scGlass = s.glass ? "on" : "off";
     root.dataset.scDots = s.editDots ? "on" : "off";
     root.dataset.scDrawer = s.editorDrawer ? "on" : "off";
@@ -900,6 +901,12 @@ const settings = definePluginSettings({
         ],
         onChange: apply
     },
+    settingsRestyle: {
+        type: OptionType.BOOLEAN,
+        description: "Restyle the settings window: sidebar, header, cards, switches, sliders, buttons and inputs in the Shutcord look",
+        default: true,
+        onChange: apply
+    },
     glass: {
         type: OptionType.BOOLEAN,
         description: "Liquid glass for menus, popups, dialogs and the settings window: see-through and blurred, like the status bubble",
@@ -1224,6 +1231,7 @@ export default definePlugin({
         delete d.scPopup;
         delete d.scMotion;
         delete d.scFx;
+        delete d.scSettings;
         delete d.scGlass;
         delete d.scDots;
         delete d.scBubble;
