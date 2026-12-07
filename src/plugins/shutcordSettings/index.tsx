@@ -1,0 +1,148 @@
+/*
+ * Shutcord, a modification for Discord's desktop app
+ * Copyright (c) 2026 Shutcord and contributors
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
+import { definePluginSettings } from "@api/Settings";
+import { disableStyle, enableStyle } from "@api/Styles";
+import { BackupRestoreIcon, BadgeIcon, CloudIcon, MainSettingsIcon, PaintbrushIcon, PluginsIcon, UpdaterIcon } from "@components/Icons";
+import { BackupAndRestoreTab, CloudTab, CustomBadgesTab, EnabledPluginsTab, PluginsTab, ShutcordTab, ThemesTab, UpdaterTab } from "@components/settings/tabs";
+import SettingsPlugin from "@plugins/_core/settings";
+import { Devs } from "@utils/constants";
+import { shouldShowContributorBadge } from "@utils/misc";
+import { getTierSlots } from "@utils/sponsorState";
+import definePlugin, { OptionType } from "@utils/types";
+import { createRoot, UserStore } from "@webpack/common";
+import type { ComponentType } from "react";
+
+import style from "./style.css?managed";
+import { SettingsWindow, WindowTab } from "./Window";
+
+const settings = definePluginSettings({
+    enabled: {
+        type: OptionType.BOOLEAN,
+        description: "Open the Shutcord pages (Shutcord, Plugins, Themes, Updater, Cloud, Backup) in the custom Shutcord settings window",
+        default: true
+    }
+});
+
+function tabs(): WindowTab[] {
+    const id = UserStore.getCurrentUser()?.id ?? "";
+    const list: (WindowTab | false)[] = [
+        { key: "main", title: "Shutcord", Component: ShutcordTab, Icon: MainSettingsIcon },
+        { key: "plugins", title: "Plugins", Component: PluginsTab, Icon: PluginsIcon },
+        { key: "enabled", title: "Enabled Plugins", Component: EnabledPluginsTab, Icon: PluginsIcon },
+        { key: "themes", title: "Themes", Component: ThemesTab, Icon: PaintbrushIcon },
+        (getTierSlots(id) > 0 || shouldShowContributorBadge(id)) && { key: "badges", title: "Badges", Component: CustomBadgesTab, Icon: BadgeIcon },
+        !IS_UPDATER_DISABLED && !!UpdaterTab && { key: "updater", title: "Updater", Component: UpdaterTab as ComponentType, Icon: UpdaterIcon },
+        { key: "cloud", title: "Cloud", Component: CloudTab, Icon: CloudIcon },
+        { key: "backup", title: "Backup & Restore", Component: BackupAndRestoreTab, Icon: BackupRestoreIcon },
+    ];
+    for (const e of SettingsPlugin.customEntries) list.push({ key: "x_" + e.key, title: e.title, Component: e.Component, Icon: e.Icon });
+    return list.filter(Boolean) as WindowTab[];
+}
+
+let host: HTMLDivElement | null = null;
+let root: ReturnType<typeof createRoot> | null = null;
+
+function nativeLayer() {
+    return document.querySelector<HTMLElement>('[class*="layer_"]:not([class*="baseLayer_"]) [class*="modalContentInner_"]');
+}
+
+function closeNative() {
+    const el = nativeLayer();
+    const btn = el?.closest<HTMLElement>('[class*="layer_"]')?.querySelector<HTMLElement>('[aria-label="Close"]');
+    if (btn) btn.click();
+    else document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true }));
+}
+
+function close(also: boolean) {
+    if (!host) return;
+    const h = host, r = root;
+    host = null; root = null;
+    document.documentElement.removeAttribute("data-sc-sw");
+    document.removeEventListener("keydown", onKey, true);
+    h.classList.add("out");
+    setTimeout(() => { r?.unmount(); h.remove(); }, 170);
+    if (also) closeNative();
+}
+
+function onKey(e: KeyboardEvent) {
+    if (e.key !== "Escape") return;
+    // a modal opened from a tab (plugin settings, say) takes Escape first
+    if (document.querySelector('[class*="layerContainer_"] [role="dialog"]')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    close(true);
+}
+
+export function openShutcordSettings(key?: string) {
+    const list = tabs();
+    if (host) {
+        host.dispatchEvent(new CustomEvent("sc-sw-goto", { detail: key }));
+        return;
+    }
+    host = document.createElement("div");
+    host.id = "sc-set";
+    document.body.append(host);
+    root = createRoot(host);
+    root.render(<SettingsWindow tabs={list} initial={key ?? list[0].key} onClose={close} host={host} />);
+    document.documentElement.dataset.scSw = "";
+    document.addEventListener("keydown", onKey, true);
+}
+
+function pick(e: Event) {
+    if (!settings.store.enabled || host) return;
+    const tab = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[role="tab"]');
+    if (!tab) return;
+    const side = tab.closest("aside, nav");
+    if (!side || !(side.textContent ?? "").includes("Shutcord Settings")) return;
+    const label = (tab.textContent ?? "").trim();
+    const hit = tabs().find(t => t.title === label);
+    if (!hit) return;
+    // only entries below the "Shutcord Settings" header
+    const header = [...side.querySelectorAll<HTMLElement>("*")].find(n => n.children.length === 0 && (n.textContent ?? "").trim() === "Shutcord Settings");
+    if (header && !(header.compareDocumentPosition(tab) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    openShutcordSettings(hit.key);
+}
+
+function onKeyTab(e: KeyboardEvent) {
+    if (e.key === "Enter" || e.key === " ") pick(e);
+}
+
+export default definePlugin({
+    name: "ShutcordSettings",
+    description: "A custom Shutcord settings window with its own sidebar, search, animations and glass",
+    tags: ["Appearance"],
+    authors: [Devs.Shutcord],
+    enabledByDefault: true,
+    settings,
+
+    start() {
+        enableStyle(style);
+        document.addEventListener("click", pick, true);
+        document.addEventListener("keydown", onKeyTab, true);
+    },
+
+    stop() {
+        document.removeEventListener("click", pick, true);
+        document.removeEventListener("keydown", onKeyTab, true);
+        close(false);
+        disableStyle(style);
+    }
+});
