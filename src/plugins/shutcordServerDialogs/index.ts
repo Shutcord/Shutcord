@@ -183,6 +183,7 @@ function run() {
 }
 
 let obs: MutationObserver | undefined;
+let frame = 0;
 
 function onAddClick(e: MouseEvent) {
     const el = e.target as HTMLElement | null;
@@ -207,13 +208,18 @@ export default definePlugin({
         sheet.set(CSS + POPUP_CSS);
         document.addEventListener("click", onAddClick, true);
         // runs in the same task as the DOM change, before the browser paints, so the old dialog never flashes
-        obs = new MutationObserver(() => run());
+        // one scan per frame instead of one per DOM change
+        obs = new MutationObserver(() => {
+            frame ||= requestAnimationFrame(() => { frame = 0; run(); });
+        });
         obs.observe(document.body, { childList: true, subtree: true });
         run();
     },
 
     stop() {
         obs?.disconnect();
+        cancelAnimationFrame(frame);
+        frame = 0;
         closePopup(true);
         document.removeEventListener("click", onAddClick, true);
         document.documentElement.removeAttribute("data-sc-hold");
