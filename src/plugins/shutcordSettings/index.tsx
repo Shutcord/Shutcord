@@ -31,6 +31,7 @@ import { createRoot, UserStore } from "@webpack/common";
 import type { ComponentType } from "react";
 
 import style from "./style.css?managed";
+import { AccountPage, PrivacyPage } from "./DiscordPages";
 import { RebrandPage, rebrandSections } from "./RebrandTab";
 import { SettingsWindow, WindowTab } from "./Window";
 
@@ -41,6 +42,13 @@ const settings = definePluginSettings({
         default: true
     }
 });
+
+// Discord pages that stay Discord's own: a click opens them in Discord's settings
+const DISCORD_LINKS: [string, string][] = [
+    ["profiles", "Profiles"], ["notifications", "Notifications"], ["devices", "Devices"], ["connections", "Connections"],
+    ["appearance", "Appearance"], ["accessibility", "Accessibility"], ["voice_and_video", "Voice & Video"], ["chat", "Chat"],
+    ["text_and_images", "Text & Images"], ["keybinds", "Keybinds"], ["advanced", "Advanced"]
+];
 
 function tabs(): WindowTab[] {
     const id = UserStore.getCurrentUser()?.id ?? "";
@@ -59,8 +67,14 @@ function tabs(): WindowTab[] {
             list.push({ key: "rb_" + sec.id, group: "Shutcord Rebrand", title: sec.title, Component: () => <RebrandPage id={sec.id} />, Icon: PaintbrushIcon });
         }
     }
+    // Discord's own settings, as a group of this window: rebuilt pages first, then links to the rest
+    list.push(
+        { key: "d_account", group: "Discord", title: "Account", Component: AccountPage },
+        { key: "d_privacy", group: "Discord", title: "Data & Privacy", Component: PrivacyPage }
+    );
+    for (const [route, title] of DISCORD_LINKS) list.push({ key: "d_" + route, group: "Discord", title, route, Component: () => null });
     for (const e of SettingsPlugin.customEntries) list.push({ key: "x_" + e.key, group: "Extend", title: e.title, Component: e.Component, Icon: e.Icon });
-    const order = ["Shutcord", "Shutcord Rebrand", "Extend", "System"];
+    const order = ["Shutcord", "Shutcord Rebrand", "Discord", "Extend", "System"];
     return (list.filter(Boolean) as WindowTab[]).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
 }
 
@@ -156,12 +170,18 @@ export default definePlugin({
     description: "A custom Shutcord settings window with its own sidebar, search, animations and glass",
     tags: ["Appearance"],
     authors: [Devs.Shutcord],
-    enabledByDefault: true,
+    // always on, so Discord's own entries can hand over to the window (the "enabled" setting still switches it off)
+    required: true,
+    dependencies: ["UserSettingsAPI"],
     settings,
 
     start() {
         enableStyle(style);
-        setSettingsOpener(openShutcordSettings);
+        setSettingsOpener(tab => {
+            if (!settings.store.enabled) return false;
+            openShutcordSettings(tab);
+            return true;
+        });
         document.addEventListener("click", pick, true);
         document.addEventListener("keydown", onKeyTab, true);
     },
