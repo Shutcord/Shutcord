@@ -16,15 +16,13 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
-import { plugins as allPlugins } from "@api/PluginManager";
-import { isPluginEnabled } from "@api/PluginManager";
-import { openPluginModal } from "@components/settings/tabs/plugins/PluginModal";
+import { isPluginEnabled, plugins as allPlugins } from "@api/PluginManager";
 import ErrorBoundary from "@components/ErrorBoundary";
+import { openPluginModal } from "@components/settings/tabs/plugins/PluginModal";
+import { LOGO_IMAGE } from "@components/settings/tabs/shutcord/art";
 import { IconProps } from "@utils/types";
 import { React, useEffect, useMemo, useRef, useState } from "@webpack/common";
 import type { ComponentType } from "react";
-
-import { LOGO_IMAGE } from "../../components/settings/tabs/shutcord/art";
 
 export interface WindowTab {
     key: string;

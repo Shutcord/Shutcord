@@ -18,8 +18,8 @@
 
 import { isSettingHidden, plugins } from "@api/PluginManager";
 import { useSettings } from "@api/Settings";
-import { OptionComponentMap } from "@components/settings/tabs/plugins/components";
 import ErrorBoundary from "@components/ErrorBoundary";
+import { OptionComponentMap } from "@components/settings/tabs/plugins/components";
 import { OptionType } from "@utils/types";
 import { React } from "@webpack/common";
 
@@ -62,7 +62,7 @@ export function RebrandTab() {
                     setting={setting}
                     onChange={(v: any) => { (st as any)[key] = v; }}
                     pluginSettings={st}
-                    definedSettings={plugin.settings}
+                    definedSettings={plugin.settings!}
                     closePluginSettings={() => { }}
                 />
             </ErrorBoundary>
