@@ -42,16 +42,16 @@ const settings = definePluginSettings({
 function tabs(): WindowTab[] {
     const id = UserStore.getCurrentUser()?.id ?? "";
     const list: (WindowTab | false)[] = [
-        { key: "main", title: "Shutcord", Component: ShutcordTab, Icon: MainSettingsIcon },
-        { key: "plugins", title: "Plugins", Component: PluginsTab, Icon: PluginsIcon },
-        { key: "enabled", title: "Enabled Plugins", Component: EnabledPluginsTab, Icon: PluginsIcon },
-        { key: "themes", title: "Themes", Component: ThemesTab, Icon: PaintbrushIcon },
-        (getTierSlots(id) > 0 || shouldShowContributorBadge(id)) && { key: "badges", title: "Badges", Component: CustomBadgesTab, Icon: BadgeIcon },
-        !IS_UPDATER_DISABLED && !!UpdaterTab && { key: "updater", title: "Updater", Component: UpdaterTab as ComponentType, Icon: UpdaterIcon },
-        { key: "cloud", title: "Cloud", Component: CloudTab, Icon: CloudIcon },
-        { key: "backup", title: "Backup & Restore", Component: BackupAndRestoreTab, Icon: BackupRestoreIcon },
+        { key: "main", group: "Shutcord", title: "Shutcord", Component: ShutcordTab, Icon: MainSettingsIcon },
+        { key: "plugins", group: "Extend", title: "Plugins", Component: PluginsTab, Icon: PluginsIcon },
+        { key: "enabled", group: "Extend", title: "Enabled Plugins", Component: EnabledPluginsTab, Icon: PluginsIcon },
+        { key: "themes", group: "Extend", title: "Themes", Component: ThemesTab, Icon: PaintbrushIcon },
+        (getTierSlots(id) > 0 || shouldShowContributorBadge(id)) && { key: "badges", group: "Extend", title: "Badges", Component: CustomBadgesTab, Icon: BadgeIcon },
+        !IS_UPDATER_DISABLED && !!UpdaterTab && { key: "updater", group: "System", title: "Updater", Component: UpdaterTab as ComponentType, Icon: UpdaterIcon },
+        { key: "cloud", group: "System", title: "Cloud", Component: CloudTab, Icon: CloudIcon },
+        { key: "backup", group: "System", title: "Backup & Restore", Component: BackupAndRestoreTab, Icon: BackupRestoreIcon },
     ];
-    for (const e of SettingsPlugin.customEntries) list.push({ key: "x_" + e.key, title: e.title, Component: e.Component, Icon: e.Icon });
+    for (const e of SettingsPlugin.customEntries) list.push({ key: "x_" + e.key, group: "Extend", title: e.title, Component: e.Component, Icon: e.Icon });
     return list.filter(Boolean) as WindowTab[];
 }
 
@@ -89,6 +89,14 @@ function onKey(e: KeyboardEvent) {
     close(true);
 }
 
+function last(list: WindowTab[]) {
+    try {
+        const k = localStorage.getItem("sc-sw-last");
+        if (k && list.some(t => t.key === k)) return k;
+    } catch { /* storage can be unavailable */ }
+    return list[0].key;
+}
+
 export function openShutcordSettings(key?: string) {
     const list = tabs();
     if (host) {
@@ -99,7 +107,7 @@ export function openShutcordSettings(key?: string) {
     host.id = "sc-set";
     document.body.append(host);
     root = createRoot(host);
-    root.render(<SettingsWindow tabs={list} initial={key ?? list[0].key} onClose={close} host={host} />);
+    root.render(<SettingsWindow tabs={list} initial={key ?? last(list)} onClose={close} host={host} />);
     document.documentElement.dataset.scSw = "";
     document.addEventListener("keydown", onKey, true);
 }

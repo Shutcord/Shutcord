@@ -531,18 +531,6 @@ html:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="
 html:not(#sc)[data-sc-glass="on"] :is([class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"]):not([class*="userProfile"]):not([class*="profile"]) :is([class*="header_"], [class*="content_"], [class*="footer_"], [class*="footerContainer"], [class*="scroller"]):not([class*="statusText_"]) {
     background: transparent !important;
 }
-/* settings window: sidebar and page become panes of glass over the blurred app */
-html:not(#sc)[data-sc-glass="on"] [class*="standardSidebarView_"] {
-    background-color: color-mix(in srgb, var(--sc-bg-2) var(--sc-gl-fill, 50%), transparent) !important;
-    /* a big pane: a large blur here is what flickers, so it is capped */
-    backdrop-filter: blur(min(var(--sc-blur, 16px), 10px)) !important;
-    -webkit-backdrop-filter: blur(min(var(--sc-blur, 16px), 10px)) !important;
-    transform: translateZ(0);
-}
-html:not(#sc)[data-sc-glass="on"] [class*="standardSidebarView_"] :is([class*="sidebarRegion_"], [class*="contentRegion_"], [class*="contentColumn"], [class*="contentRegionScroller"], [class*="sidebar_"]) {
-    background: transparent !important;
-}
-
 /* glass: keep the blur on its own layer and never animate it, so hovering does not flash the glass clear */
 html:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="popout_"], [class*="tooltip_"][class*="tooltip"], [class*="root_"][class*="modal"], [class*="modal_"][role="dialog"], [role="dialog"][class*="root"], [class*="standardSidebarView_"]) {
     will-change: backdrop-filter;
@@ -566,50 +554,12 @@ html:not(#sc)[data-sc-glass="on"] :is([class*="layer_"], [class*="tooltipContain
 }
 html:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="tooltip_"][class*="tooltip"], [class*="popout_"], [role="dialog"]) { animation: none !important; transition: none !important; }
 
-/* settings window: the layer that holds the settings tab list */
-html:not(#sc)[data-sc-glass="on"] [class*="layer_"]:has([role="tablist"][aria-label*="Settings"]) {
-    background-color: color-mix(in srgb, var(--sc-bg-2) var(--sc-gl-fill, 50%), transparent) !important;
-    backdrop-filter: blur(min(var(--sc-blur, 16px), 10px)) !important;
-    -webkit-backdrop-filter: blur(min(var(--sc-blur, 16px), 10px)) !important;
-}
-html:not(#sc)[data-sc-glass="on"] [class*="layer_"]:has([role="tablist"][aria-label*="Settings"]) :is([class*="sidebarRegion"], [class*="contentRegion"], [class*="sidebar_"], [class*="content_"], [class*="base_"], [class*="container_"]) { background: transparent !important; }
-
 /* glass flash: a freshly inserted panel is painted once before its blur is ready. Keep it invisible for that first moment (its own opacity only, so the blur is not affected), then show it blurred. */
 @keyframes sc-gl-wait { from { opacity: 0; } to { opacity: 1; } }
 html:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="tooltip_"][class*="tooltip"], [class*="popout_"], [role="dialog"]):not([class*="userProfile"]) {
     animation: sc-gl-wait 160ms steps(1, end) both !important;
 }
 html[data-sc-motion="off"]:not(#sc)[data-sc-glass="on"] :is([role="menu"], [role="listbox"], [class*="tooltip_"][class*="tooltip"], [class*="popout_"], [role="dialog"]) { animation: none !important; }
-
-/* settings window: the modal container (dvN-MP / F9ieB) holds a sidebar aside and a content column, all solid; the container becomes the glass, the parts go clear */
-html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) {
-    background-color: color-mix(in srgb, var(--sc-bg-1) var(--sc-gl-fill, 50%), transparent) !important;
-    background-image: radial-gradient(120% 140% at 12% 0%, rgba(255, 255, 255, .07), rgba(255, 255, 255, 0) 55%) !important;
-    backdrop-filter: blur(min(var(--sc-blur, 16px), 14px)) saturate(160%) !important;
-    -webkit-backdrop-filter: blur(min(var(--sc-blur, 16px), 14px)) saturate(160%) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 24px 64px rgba(0, 0, 0, .45) !important;
-}
-html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is([class*="modalContentInner_"], aside[class*="sidebar_"]) { background: transparent !important; }
-html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="content_"][class*="mobileNavigationOpen"], html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="content_"] { background-color: rgba(255, 255, 255, .025) !important; }
-
-/* settings window: blur the app behind it (a filter on the app layer cannot be broken by a parent's opacity, unlike backdrop-filter) */
-html:not(#sc)[data-sc-glass="on"]:has([class*="modalContentInner_"]) [class*="baseLayer_"] {
-    filter: blur(min(var(--sc-blur, 16px), 14px)) brightness(.7) saturate(1.2);
-    transition: filter .2s ease;
-}
-html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-    border-radius: calc(var(--sc-radius, 12px) + 4px) !important;
-    border: 1px solid rgba(255, 255, 255, .14) !important;
-    overflow: hidden;
-    animation: sc-pop-in .22s cubic-bezier(.2, .8, .2, 1) both;
-}
-@keyframes sc-pop-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
-html[data-sc-motion="off"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) { animation: none !important; }
-
-/* settings: the top bar (title and close button) is solid too */
-html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="contentHeader_"] { background: transparent !important; border-bottom: 1px solid rgba(255, 255, 255, .08) !important; }
 
 /* tooltips: glass without a blur. A blur on a freshly faded-in element flashes clear first, and a tooltip is small enough that a mostly opaque pane with a highlight and a glossy edge reads the same. */
 html:not(#sc):not(#sc2)[data-sc-glass="on"] [class*="tooltip_"][class*="tooltip"] {
@@ -620,116 +570,4 @@ html:not(#sc):not(#sc2)[data-sc-glass="on"] [class*="tooltip_"][class*="tooltip"
     background-image: radial-gradient(120% 140% at 12% 0%, rgba(255, 255, 255, .12), rgba(255, 255, 255, 0) 55%) !important;
     border: 1px solid rgba(255, 255, 255, .14) !important;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, .24), 0 8px 22px rgba(0, 0, 0, .35) !important;
-}
-
-/* ================= settings window rebrand =================
- * Mostly built on role and aria attributes and on Discord's own colour tokens, which survive Discord updates far better than hashed class names.
- * Turn it off with the "Restyle the settings window" option. */
-
-/* tokens: everything inside the window that reads a control colour now reads the Shutcord palette */
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) {
-    --control-primary-background-default: var(--sc-accent);
-    --control-primary-background-hover: color-mix(in srgb, var(--sc-accent) 88%, #fff);
-    --control-primary-background-active: color-mix(in srgb, var(--sc-accent) 80%, #000);
-    --control-primary-text-default: var(--sc-accent-text);
-    --control-primary-text-hover: var(--sc-accent-text);
-    --control-primary-text-active: var(--sc-accent-text);
-    --control-brand-foreground: var(--sc-accent);
-    --control-brand-foreground-new: var(--sc-accent);
-    --control-secondary-background-default: rgba(255, 255, 255, .07);
-    --control-secondary-background-hover: rgba(255, 255, 255, .12);
-    --control-secondary-background-active: rgba(255, 255, 255, .16);
-    --control-secondary-text-default: var(--sc-text);
-    --input-background-default: var(--sc-bg-1);
-    --input-border-default: var(--sc-line-strong);
-    --border-focus: var(--sc-accent);
-    --text-link: var(--sc-accent);
-    --text-brand: var(--sc-accent);
-    --brand-500: var(--sc-accent);
-    --brand-360: var(--sc-accent);
-    --brand-experiment: var(--sc-accent);
-    --background-mod-subtle: rgba(255, 255, 255, .04);
-}
-
-/* window: radius, a clean edge, smooth text */
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) { -webkit-font-smoothing: antialiased; }
-
-/* sidebar */
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside[class*="sidebar_"] { padding-top: 8px; border-right: 1px solid var(--sc-line); }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside [role="tab"] {
-    position: relative;
-    margin: 1px 8px;
-    border-radius: calc(var(--sc-radius, 12px) - 2px);
-    color: var(--sc-text-dim);
-    transition: background-color .14s ease, color .14s ease, transform .14s ease, box-shadow .14s ease;
-}
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside [role="tab"]:hover { background: rgba(255, 255, 255, .06); color: var(--sc-text); }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside [role="tab"]:active { transform: scale(.985); }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside [role="tab"][aria-selected="true"] {
-    background: color-mix(in srgb, var(--sc-accent) 16%, transparent);
-    color: #fff;
-    box-shadow: inset 3px 0 0 var(--sc-accent);
-}
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside [role="tab"] svg { transition: color .14s ease; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside [role="tab"][aria-selected="true"] svg { color: var(--sc-accent); }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside [role="separator"], html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside [class*="separator_"] { background: var(--sc-line) !important; height: 1px; margin: 8px 16px; border: 0; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside [class*="header_"]:not([role="tab"]) { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--sc-text-faint); }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside input { border-radius: calc(var(--sc-radius, 12px) - 2px) !important; }
-
-/* header bar and close button */
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="contentHeader_"] { border-bottom: 1px solid var(--sc-line); }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="contentHeader_"] :is(h1, h2, [role="heading"]) { font-weight: 700; letter-spacing: -.01em; color: #fafafa; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is([aria-label="Close"], [class*="closeButton"]) { border-radius: 999px; transition: background-color .14s ease, transform .14s ease; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is([aria-label="Close"], [class*="closeButton"]):hover { background: rgba(255, 255, 255, .1); }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is([aria-label="Close"], [class*="closeButton"]):active { transform: scale(.92); }
-
-/* cards and dividers */
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="card_"] { border-radius: calc(var(--sc-radius, 12px)) !important; border: 1px solid var(--sc-line) !important; background-color: var(--background-surface-high, var(--sc-bg-3)); transition: border-color .14s ease, background-color .14s ease; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="card_"]:hover { border-color: var(--sc-line-strong) !important; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is(hr, [class*="divider"]) { border-color: var(--sc-line) !important; background-color: var(--sc-line); }
-
-/* switches */
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [role="switch"] { transition: background-color .18s ease, opacity .14s ease; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [role="switch"][aria-checked="true"] { background-color: var(--sc-accent) !important; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [role="switch"][aria-checked="false"] { background-color: rgba(255, 255, 255, .16) !important; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [role="switch"] :is(svg, [class*="slider"]) { transition: transform .18s cubic-bezier(.2, .8, .2, 1), left .18s cubic-bezier(.2, .8, .2, 1); }
-
-/* sliders */
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is([class*="barFill"], [class*="grabberFill"]) { background-color: var(--sc-accent) !important; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [role="slider"] { transition: transform .12s ease, box-shadow .12s ease; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [role="slider"]:hover, html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [role="slider"]:focus-visible { box-shadow: 0 0 0 5px color-mix(in srgb, var(--sc-accent) 25%, transparent); }
-
-/* buttons, inputs, dropdowns */
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) button[class*="button_"] { border-radius: calc(var(--sc-radius, 12px) - 3px) !important; transition: background-color .14s ease, color .14s ease, transform .12s ease, box-shadow .14s ease; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) button[class*="button_"]:active { transform: scale(.97); }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is(input[type="text"], input[type="search"], input[type="number"], input[type="password"], textarea) { border-radius: calc(var(--sc-radius, 12px) - 3px) !important; border: 1px solid var(--sc-line-strong) !important; background-color: var(--sc-bg-1) !important; transition: border-color .14s ease, box-shadow .14s ease; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is(input[type="text"], input[type="search"], input[type="number"], input[type="password"], textarea):focus { border-color: var(--sc-accent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc-accent) 22%, transparent); outline: none; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is([role="combobox"], [class*="select_"]) { border-radius: calc(var(--sc-radius, 12px) - 3px) !important; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is(a, [class*="anchor_"]) { color: var(--sc-accent); }
-
-/* keyboard focus */
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) :is(button, [role="tab"], [role="switch"], [role="slider"], a):focus-visible { outline: 2px solid var(--sc-accent); outline-offset: 2px; }
-
-/* scrollbars */
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) ::-webkit-scrollbar { width: 10px; height: 10px; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) ::-webkit-scrollbar-track { background: transparent; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .26); background-clip: content-box; border: 3px solid transparent; }
-
-html[data-sc-motion="off"] html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) * { transition: none !important; }
-
-/* floating sidebar: an inset rounded panel instead of a full-height column */
-html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside[class*="sidebar_"] {
-    box-sizing: border-box;
-    flex: none;
-    align-self: stretch;
-    margin: 12px 0 12px 12px;
-    border: 1px solid var(--sc-line-strong) !important;
-    border-radius: calc(var(--sc-radius, 12px) + 4px);
-    background-color: color-mix(in srgb, var(--sc-bg-3) 70%, transparent) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 10px 30px rgba(0, 0, 0, .3);
-    overflow: hidden auto;
-}
-html:not(#sc)[data-sc-glass="on"] html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside[class*="sidebar_"] {
-    background-color: color-mix(in srgb, var(--sc-bg-3) max(var(--sc-gl-fill, 50%), 35%), transparent) !important;
 }

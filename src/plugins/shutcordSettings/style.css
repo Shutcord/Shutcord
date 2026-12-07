@@ -32,6 +32,12 @@ html[data-sc-glass="on"] #sc-set .side, html[data-sc-glass="on"] #sc-set .main {
 #sc-set .tab.on::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--sc-accent, #8b8bff); }
 #sc-set .tab svg { flex: none; transition: color .14s ease; }
 #sc-set .tab.on svg { color: var(--sc-accent, #8b8bff); }
+#sc-set .grp { flex: none; padding: 12px 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--sc-text-dim, #a1a1aa); opacity: .7; }
+#sc-set .grp:first-child { padding-top: 2px; }
+#sc-set .hit { height: 34px; }
+#sc-set .dot { flex: none; width: 8px; height: 8px; margin: 0 6px; border-radius: 50%; background: rgba(255,255,255,.2); }
+#sc-set .dot.on { background: var(--sc-accent, #8b8bff); }
+#sc-set .ver { margin-top: 8px; text-align: center; font-size: 11px; color: var(--sc-text-dim, #a1a1aa); opacity: .7; }
 #sc-set .none { padding: 10px; font-size: 13px; color: var(--sc-text-dim, #a1a1aa); }
 #sc-set .foot { flex: none; padding-top: 10px; border-top: 1px solid var(--sc-line, rgba(255,255,255,.08)); }
 #sc-set .back { width: 100%; height: 36px; font: inherit; font-size: 13px; font-weight: 600; color: var(--sc-text, #e4e4e7); background: rgba(255,255,255,.06); border: 1px solid var(--sc-line, rgba(255,255,255,.08)); border-radius: calc(var(--sc-radius, 12px) - 2px); cursor: pointer; transition: background-color .14s ease, transform .1s ease; }
