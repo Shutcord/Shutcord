@@ -126,8 +126,10 @@ function pick(e: Event) {
     if (!settings.store.enabled || host) return;
     const tab = (e.target as HTMLElement | null)?.closest?.<HTMLElement>('[role="tab"]');
     if (!tab) return;
-    const side = tab.closest("aside, nav");
-    if (!side || !(side.textContent ?? "").includes("Shutcord Settings")) return;
+    // climb to the part of the sidebar that holds the "Shutcord Settings" header
+    let side: HTMLElement | null = tab.parentElement;
+    for (let i = 0; i < 10 && side && !(side.textContent ?? "").includes("Shutcord Settings"); i++) side = side.parentElement;
+    if (!side) return;
     const label = (tab.textContent ?? "").trim();
     if (label === "Rebrand" && (side.textContent ?? "").includes("Shutcord Rebrand")) {
         e.preventDefault();
