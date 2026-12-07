@@ -17,6 +17,7 @@
 */
 
 import { openNotificationLogModal } from "@api/Notifications/notificationLog";
+import { isPluginEnabled } from "@api/PluginManager";
 import { useSettings } from "@api/Settings";
 import { Button } from "@components/Button";
 import { Divider } from "@components/Divider";
@@ -24,26 +25,24 @@ import { FormSwitch } from "@components/FormSwitch";
 import { Heading } from "@components/Heading";
 import { FolderIcon, GithubIcon, LogIcon, PaintbrushIcon, RestartIcon } from "@components/Icons";
 import { Paragraph } from "@components/Paragraph";
-import { QuickAction, QuickActionCard } from "@components/settings/QuickAction";
 import { SpecialCard } from "@components/settings/SpecialCard";
 import { SettingsTab, wrapTab } from "@components/settings/tabs/BaseTab";
 import { openContributorModal } from "@components/settings/tabs/plugins/ContributorModal";
-import { openPluginModal } from "@components/settings/tabs/plugins/PluginModal";
 import { openBadgeManager } from "@components/ShutcordBadgeManager";
 import NoTrack from "@plugins/_core/noTrack";
-import SettingsPlugin from "@plugins/_core/settings";
 import { SHUTCORD_API } from "@shared/api";
 import { gitRemote } from "@shared/shutcordUserAgent";
 import { IS_WINDOWS } from "@utils/constants";
 import { Margins } from "@utils/margins";
 import { isPluginDev } from "@utils/misc";
+import { openRebrandSettings } from "@utils/shutcordSettingsLink";
 import { relaunch } from "@utils/native";
 import { promptToRestart } from "@utils/promptToRestart";
 import { React, UserStore } from "@webpack/common";
+import type { ComponentType } from "react";
 
 import { BANNER_CONTRIB, BANNER_DONATE, BANNER_DONOR, LOGO_IMAGE } from "./art";
 import { DonateButtonComponent, isDonor } from "./DonateButton";
-import { ShutcordHome } from "./Home";
 import { MacOSVibrancySettings } from "./MacVibrancySettings";
 import { NotificationSection } from "./NotificationSettings";
 import { openPlayground } from "./playground";
@@ -162,122 +161,102 @@ function BadgeCard() {
     );
 }
 
+function Tile({ Icon, text, action }: { Icon: ComponentType<any>; text: string; action(): void; }) {
+    return (
+        <button type="button" className="rb-tile" onClick={action}>
+            <Icon width={20} height={20} />
+            <span>{text}</span>
+        </button>
+    );
+}
+
 function ShutcordSettings() {
     const user = UserStore?.getCurrentUser();
 
     return (
         <SettingsTab>
-            <ShutcordHome />
-
-            {isDonor(user?.id)
-                ? (
-                    <SpecialCard
-                        title="Donations"
-                        subtitle="Thank you for donating!"
-                        description="Thank you for supporting Shutcord!"
-                        cardImage={LOGO_IMAGE}
-                        backgroundImage={BANNER_DONOR}
-                        backgroundColor="#1d1d21"
-                    >
-                        <DonateButtonComponent />
-                    </SpecialCard>
-                )
-                : (
-                    <SpecialCard
-                        title="Support the Project"
-                        description="Please consider supporting the development of Shutcord by donating!"
-                        cardImage={LOGO_IMAGE}
-                        backgroundImage={BANNER_DONATE}
-                        backgroundColor="#1d1d21"
-                    >
-                        <DonateButtonComponent />
-                    </SpecialCard>
-                )
-            }
-
-            {isPluginDev(user?.id) && (
-                <SpecialCard
-                    title="Contributions"
-                    subtitle="Thank you for contributing!"
-                    description="Since you've contributed to Shutcord you now have a cool new badge!"
-                    cardImage={LOGO_IMAGE}
-                    backgroundImage={BANNER_CONTRIB}
-                    backgroundColor="#1d1d21"
-                    buttonTitle="See what you've contributed to"
-                    buttonOnClick={() => openContributorModal(user)}
-                />
-            )}
-
-            <section>
-                <Heading className={Margins.bottom8}>Quick Actions</Heading>
-
-                <QuickActionCard>
-                    <QuickAction
-                        Icon={LogIcon}
-                        text="Notification Log"
-                        action={openNotificationLogModal}
-                    />
-                    <QuickAction
-                        Icon={PaintbrushIcon}
-                        text="Edit QuickCSS"
-                        action={() => ShutcordNative.quickCss.openEditor()}
-                    />
-                    {!IS_WEB && (
-                        <>
-                            <QuickAction
-                                Icon={RestartIcon}
-                                text="Relaunch Discord"
-                                action={relaunch}
-                            />
-                            <QuickAction
-                                Icon={FolderIcon}
-                                text="Open Settings Folder"
-                                action={() => ShutcordNative.settings.openFolder()}
-                            />
-                        </>
+            <div className="rb">
+                <div className="rb-hero">
+                    <img className="rb-logo" src={LOGO_IMAGE} alt="" />
+                    <div className="grow">
+                        <h2>Shutcord</h2>
+                        <p>Your Discord, your way.</p>
+                    </div>
+                    {isPluginEnabled("ShutcordRebrand") && (
+                        <button type="button" className="rb-go" onClick={() => openRebrandSettings()}>Rebrand</button>
                     )}
-                    {SHUTCORD_API && (
-                        <QuickAction
-                            Icon={PaintbrushIcon}
-                            text="Edit My Profile"
-                            action={() => ShutcordNative.native.openExternal(SHUTCORD_API + "/me")}
-                        />
-                    )}
-                    <QuickAction
-                        Icon={GithubIcon}
-                        text="View Source Code"
-                        action={() => ShutcordNative.native.openExternal("https://github.com/" + gitRemote)}
-                    />
-                    {IS_DEV && <QuickAction
-                        Icon={PaintbrushIcon}
-                        text="Open Component Playground"
-                        action={() => openPlayground()}
-                    />}
-                </QuickActionCard>
-            </section>
-
-            <Divider />
-
-            <section className={Margins.top16}>
-                <Heading className={Margins.bottom8}>Settings</Heading>
-                <Paragraph className={Margins.bottom20} style={{ color: "var(--text-muted)" }}>
-                    Hint: You can change the position of this settings section in the{" "}
-                    <a onClick={() => openPluginModal(SettingsPlugin)}>
-                        settings of the Settings plugin
-                    </a>!
-                </Paragraph>
-
-                <div className="sc-settings-switches">
-                    <Switches />
                 </div>
-                <BadgeCard />
-            </section>
 
+                <section className="rb-card">
+                    <header>
+                        <h3>Quick actions</h3>
+                        <span>The things you reach for most</span>
+                    </header>
+                    <div className="rb-tiles">
+                        <Tile Icon={LogIcon} text="Notification log" action={openNotificationLogModal} />
+                        <Tile Icon={PaintbrushIcon} text="Edit QuickCSS" action={() => ShutcordNative.quickCss.openEditor()} />
+                        {!IS_WEB && <Tile Icon={RestartIcon} text="Relaunch Discord" action={relaunch} />}
+                        {!IS_WEB && <Tile Icon={FolderIcon} text="Settings folder" action={() => ShutcordNative.settings.openFolder()} />}
+                        {SHUTCORD_API && <Tile Icon={PaintbrushIcon} text="Edit my profile" action={() => ShutcordNative.native.openExternal(SHUTCORD_API + "/me")} />}
+                        <Tile Icon={GithubIcon} text="Source code" action={() => ShutcordNative.native.openExternal("https://github.com/" + gitRemote)} />
+                        {IS_DEV && <Tile Icon={PaintbrushIcon} text="Component playground" action={() => openPlayground()} />}
+                    </div>
+                </section>
 
-            <MacOSVibrancySettings />
-            <WindowsMaterialSettings />
+                <section className="rb-card">
+                    <header>
+                        <h3>Settings</h3>
+                        <span>Behaviour of Shutcord and the window</span>
+                    </header>
+                    <div className="rb-fields">
+                        <Switches />
+                    </div>
+                    <BadgeCard />
+                </section>
 
-            <NotificationSection />
+                {isDonor(user?.id)
+                    ? (
+                        <SpecialCard
+                            title="Donations"
+                            subtitle="Thank you for donating!"
+                            description="Thank you for supporting Shutcord!"
+                            cardImage={LOGO_IMAGE}
+                            backgroundImage={BANNER_DONOR}
+                            backgroundColor="#1d1d21"
+                        >
+                            <DonateButtonComponent />
+                        </SpecialCard>
+                    )
+                    : (
+                        <SpecialCard
+                            title="Support the Project"
+                            description="Please consider supporting the development of Shutcord by donating!"
+                            cardImage={LOGO_IMAGE}
+                            backgroundImage={BANNER_DONATE}
+                            backgroundColor="#1d1d21"
+                        >
+                            <DonateButtonComponent />
+                        </SpecialCard>
+                    )
+                }
+
+                {isPluginDev(user?.id) && (
+                    <SpecialCard
+                        title="Contributions"
+                        subtitle="Thank you for contributing!"
+                        description="Since you've contributed to Shutcord you now have a cool new badge!"
+                        cardImage={LOGO_IMAGE}
+                        backgroundImage={BANNER_CONTRIB}
+                        backgroundColor="#1d1d21"
+                        buttonTitle="See what you've contributed to"
+                        buttonOnClick={() => openContributorModal(user)}
+                    />
+                )}
+
+                <MacOSVibrancySettings />
+                <WindowsMaterialSettings />
+                <NotificationSection />
+            </div>
         </SettingsTab>
     );
 }
