@@ -43,6 +43,7 @@ import { React, UserStore } from "@webpack/common";
 
 import { BANNER_CONTRIB, BANNER_DONATE, BANNER_DONOR, LOGO_IMAGE } from "./art";
 import { DonateButtonComponent, isDonor } from "./DonateButton";
+import { ShutcordHome } from "./Home";
 import { MacOSVibrancySettings } from "./MacVibrancySettings";
 import { NotificationSection } from "./NotificationSettings";
 import { openPlayground } from "./playground";
@@ -166,6 +167,8 @@ function ShutcordSettings() {
 
     return (
         <SettingsTab>
+            <ShutcordHome />
+
             {isDonor(user?.id)
                 ? (
                     <SpecialCard
