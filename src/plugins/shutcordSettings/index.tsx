@@ -24,13 +24,14 @@ import { BackupAndRestoreTab, CloudTab, CustomBadgesTab, EnabledPluginsTab, Plug
 import SettingsPlugin from "@plugins/_core/settings";
 import { Devs } from "@utils/constants";
 import { shouldShowContributorBadge } from "@utils/misc";
+import { setSettingsOpener } from "@utils/shutcordSettingsLink";
 import { getTierSlots } from "@utils/sponsorState";
 import definePlugin, { OptionType } from "@utils/types";
 import { createRoot, UserStore } from "@webpack/common";
 import type { ComponentType } from "react";
 
 import style from "./style.css?managed";
-import { RebrandTab } from "./RebrandTab";
+import { RebrandPage, rebrandSections } from "./RebrandTab";
 import { SettingsWindow, WindowTab } from "./Window";
 
 const settings = definePluginSettings({
@@ -45,7 +46,6 @@ function tabs(): WindowTab[] {
     const id = UserStore.getCurrentUser()?.id ?? "";
     const list: (WindowTab | false)[] = [
         { key: "main", group: "Shutcord", title: "Shutcord", Component: ShutcordTab, Icon: MainSettingsIcon },
-        isPluginEnabled("ShutcordRebrand") && { key: "rebrand", group: "Shutcord", title: "Rebrand", Component: RebrandTab, Icon: PaintbrushIcon },
         { key: "plugins", group: "Extend", title: "Plugins", Component: PluginsTab, Icon: PluginsIcon },
         { key: "enabled", group: "Extend", title: "Enabled Plugins", Component: EnabledPluginsTab, Icon: PluginsIcon },
         { key: "themes", group: "Extend", title: "Themes", Component: ThemesTab, Icon: PaintbrushIcon },
@@ -54,8 +54,14 @@ function tabs(): WindowTab[] {
         { key: "cloud", group: "System", title: "Cloud", Component: CloudTab, Icon: CloudIcon },
         { key: "backup", group: "System", title: "Backup & Restore", Component: BackupAndRestoreTab, Icon: BackupRestoreIcon },
     ];
+    if (isPluginEnabled("ShutcordRebrand")) {
+        for (const sec of rebrandSections()) {
+            list.push({ key: "rb_" + sec.id, group: "Shutcord Rebrand", title: sec.title, Component: () => <RebrandPage id={sec.id} />, Icon: PaintbrushIcon });
+        }
+    }
     for (const e of SettingsPlugin.customEntries) list.push({ key: "x_" + e.key, group: "Extend", title: e.title, Component: e.Component, Icon: e.Icon });
-    return list.filter(Boolean) as WindowTab[];
+    const order = ["Shutcord", "Shutcord Rebrand", "Extend", "System"];
+    return (list.filter(Boolean) as WindowTab[]).sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
 }
 
 let host: HTMLDivElement | null = null;
@@ -80,7 +86,7 @@ function close(also: boolean) {
     document.removeEventListener("keydown", onKey, true);
     h.classList.add("out");
     setTimeout(() => { r?.unmount(); h.remove(); }, 170);
-    if (also) closeNative();
+    if (also && nativeLayer()) closeNative();
 }
 
 function onKey(e: KeyboardEvent) {
@@ -102,6 +108,7 @@ function last(list: WindowTab[]) {
 
 export function openShutcordSettings(key?: string) {
     const list = tabs();
+    if (key === "rebrand") key = list.find(t => t.key.startsWith("rb_"))?.key;
     if (host) {
         host.dispatchEvent(new CustomEvent("sc-sw-goto", { detail: key }));
         return;
@@ -122,7 +129,13 @@ function pick(e: Event) {
     const side = tab.closest("aside, nav");
     if (!side || !(side.textContent ?? "").includes("Shutcord Settings")) return;
     const label = (tab.textContent ?? "").trim();
-    const hit = tabs().find(t => t.title === label);
+    if (label === "Rebrand" && (side.textContent ?? "").includes("Shutcord Rebrand")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        openShutcordSettings("rebrand");
+        return;
+    }
+    const hit = tabs().find(t => t.title === label && t.group !== "Shutcord Rebrand");
     if (!hit) return;
     // only entries below the "Shutcord Settings" header
     const header = [...side.querySelectorAll<HTMLElement>("*")].find(n => n.children.length === 0 && (n.textContent ?? "").trim() === "Shutcord Settings");
@@ -146,6 +159,7 @@ export default definePlugin({
 
     start() {
         enableStyle(style);
+        setSettingsOpener(openShutcordSettings);
         document.addEventListener("click", pick, true);
         document.addEventListener("keydown", onKeyTab, true);
     },
@@ -153,6 +167,7 @@ export default definePlugin({
     stop() {
         document.removeEventListener("click", pick, true);
         document.removeEventListener("keydown", onKeyTab, true);
+        setSettingsOpener(null);
         close(false);
         disableStyle(style);
     }

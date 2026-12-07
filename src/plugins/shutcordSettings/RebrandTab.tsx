@@ -23,13 +23,13 @@ import { OptionComponentMap } from "@components/settings/tabs/plugins/components
 import { OptionType } from "@utils/types";
 import { React } from "@webpack/common";
 
-const SECTIONS: { title: string; blurb: string; keys: string[]; }[] = [
-    { title: "Look", blurb: "Palette, accent colour, corners and motion", keys: ["preset", "accent", "effects", "radius", "borders", "popup", "animations"] },
-    { title: "Glass", blurb: "See-through, blurred panes for menus, popups and the settings window", keys: ["glass", "glassStrength", "glassBlur"] },
-    { title: "Status bubble", blurb: "The bubble above your avatar", keys: ["bubbleStyle", "bubbleGlass", "bubbleLift", "bubbleCorners", "bubbleOpacity", "bubbleSize", "bubbleColors", "flatStatus", "customStatus", "statusCycle"] },
-    { title: "Profile", blurb: "Avatars, banners and the profile editor", keys: ["avatarShape", "bannerHole", "editorDrawer", "editDots", "bannerPeek"] },
-    { title: "App", blurb: "Name, icon and title of the app", keys: ["appName", "replaceText", "favicon", "title", "onlyActiveQuests"] },
-    { title: "Hide parts of Discord", blurb: "Switch off the pieces you never use", keys: ["hideMembers", "hideServerList", "hideChannelList", "hideSearch", "hideNitroShop", "hideActiveNow", "hideTypingBar", "hideVoiceButtons"] }
+export const SECTIONS: { id: string; title: string; blurb: string; keys: string[]; }[] = [
+    { id: "look", title: "Look", blurb: "Palette, accent colour, corners and motion", keys: ["preset", "accent", "effects", "radius", "borders", "popup", "animations"] },
+    { id: "glass", title: "Glass", blurb: "See-through, blurred panes for menus, popups and the settings window", keys: ["glass", "glassStrength", "glassBlur"] },
+    { id: "bubble", title: "Status bubble", blurb: "The bubble above your avatar", keys: ["bubbleStyle", "bubbleGlass", "bubbleLift", "bubbleCorners", "bubbleOpacity", "bubbleSize", "bubbleColors", "flatStatus", "customStatus", "statusCycle"] },
+    { id: "profile", title: "Profile", blurb: "Avatars, banners and the profile editor", keys: ["avatarShape", "bannerHole", "editorDrawer", "editDots", "bannerPeek"] },
+    { id: "app", title: "App", blurb: "Name, icon and title of the app", keys: ["appName", "replaceText", "favicon", "title", "onlyActiveQuests"] },
+    { id: "hide", title: "Hide parts of Discord", blurb: "Switch off the pieces you never use", keys: ["hideMembers", "hideServerList", "hideChannelList", "hideSearch", "hideNitroShop", "hideActiveNow", "hideTypingBar", "hideVoiceButtons"] }
 ];
 
 const SWATCH: Record<string, [string, string]> = {
@@ -41,17 +41,17 @@ const SWATCH: Record<string, [string, string]> = {
     plum: ["#1a141c", "#c084fc"]
 };
 
-export function RebrandTab() {
+function useRebrand() {
     const plugin = plugins.ShutcordRebrand;
     const st = useSettings(["plugins.ShutcordRebrand.*"]).plugins.ShutcordRebrand;
-    if (!plugin?.settings) return <p>The ShutcordRebrand plugin is not available.</p>;
+    return { plugin, st };
+}
 
+function Fields({ keys }: { keys: string[]; }) {
+    const { plugin, st } = useRebrand();
+    if (!plugin?.settings) return null;
     const def = plugin.settings.def as Record<string, any>;
-    const used = new Set(SECTIONS.flatMap(s => s.keys));
-    const rest = Object.keys(def).filter(k => !used.has(k));
-    const sections = [...SECTIONS, { title: "More", blurb: "Everything else", keys: rest }];
-
-    const field = (key: string) => {
+    const fields = keys.map(key => {
         const setting = def[key];
         if (!setting || setting.type === OptionType.CUSTOM || isSettingHidden(plugin.settings!, setting)) return null;
         const Component = OptionComponentMap[setting.type as OptionType];
@@ -67,50 +67,84 @@ export function RebrandTab() {
                 />
             </ErrorBoundary>
         );
-    };
+    }).filter(Boolean);
+    return <div className="rb-fields">{fields}</div>;
+}
 
+function Palettes() {
+    const { plugin, st } = useRebrand();
+    const def = (plugin?.settings?.def ?? {}) as Record<string, any>;
     const presets: { label: string; value: string; }[] = def.preset?.options ?? [];
     const cur = (st as any).preset ?? "graphite";
+    return (
+        <div className="rb-hero">
+            <div>
+                <h2>Rebrand</h2>
+                <p>The whole Shutcord look in one place. Changes apply instantly.</p>
+            </div>
+            <div className="rb-presets" role="radiogroup" aria-label="Palette">
+                {presets.map(o => {
+                    const [bg, ac] = SWATCH[o.value] ?? ["#161618", "#8b8bff"];
+                    return (
+                        <button
+                            key={o.value}
+                            role="radio"
+                            aria-checked={cur === o.value}
+                            className={"rb-sw" + (cur === o.value ? " on" : "")}
+                            title={o.label}
+                            onClick={() => { (st as any).preset = o.value; }}
+                            style={{ background: bg }}
+                        >
+                            <i style={{ background: ac }} />
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+    );
+}
 
+/** The sections that exist for the current plugin build, with "More" collecting settings no section lists. */
+export function rebrandSections() {
+    const def = (plugins.ShutcordRebrand?.settings?.def ?? {}) as Record<string, any>;
+    const used = new Set(SECTIONS.flatMap(s => s.keys));
+    const rest = Object.keys(def).filter(k => !used.has(k) && def[k].type !== OptionType.CUSTOM && !def[k].hidden);
+    return rest.length ? [...SECTIONS, { id: "more", title: "More", blurb: "Everything else", keys: rest }] : SECTIONS;
+}
+
+/** One Rebrand page: a card with the settings of one section. */
+export function RebrandPage({ id }: { id: string; }) {
+    const sec = rebrandSections().find(s => s.id === id);
+    if (!plugins.ShutcordRebrand?.settings) return <p>The ShutcordRebrand plugin is not available.</p>;
+    if (!sec) return null;
     return (
         <div className="rb">
-            <div className="rb-hero">
-                <div>
-                    <h2>Rebrand</h2>
-                    <p>The whole Shutcord look in one place. Changes apply instantly.</p>
-                </div>
-                <div className="rb-presets" role="radiogroup" aria-label="Palette">
-                    {presets.map(o => {
-                        const [bg, ac] = SWATCH[o.value] ?? ["#161618", "#8b8bff"];
-                        return (
-                            <button
-                                key={o.value}
-                                role="radio"
-                                aria-checked={cur === o.value}
-                                className={"rb-sw" + (cur === o.value ? " on" : "")}
-                                title={o.label}
-                                onClick={() => { (st as any).preset = o.value; }}
-                                style={{ background: bg }}
-                            >
-                                <i style={{ background: ac }} />
-                            </button>
-                        );
-                    })}
-                </div>
-            </div>
-            {sections.map(sec => {
-                const fields = sec.keys.map(field).filter(Boolean);
-                if (!fields.length) return null;
-                return (
-                    <section className="rb-card" key={sec.title}>
-                        <header>
-                            <h3>{sec.title}</h3>
-                            <span>{sec.blurb}</span>
-                        </header>
-                        <div className="rb-fields">{fields}</div>
-                    </section>
-                );
-            })}
+            {id === "look" && <Palettes />}
+            <section className="rb-card">
+                <header>
+                    <h3>{sec.title}</h3>
+                    <span>{sec.blurb}</span>
+                </header>
+                <Fields keys={sec.keys} />
+            </section>
+        </div>
+    );
+}
+
+/** The same pages as one scrolling tab, for Discord's own settings list. */
+export function RebrandTab() {
+    return (
+        <div className="rb">
+            <Palettes />
+            {rebrandSections().map(sec => (
+                <section className="rb-card" key={sec.id}>
+                    <header>
+                        <h3>{sec.title}</h3>
+                        <span>{sec.blurb}</span>
+                    </header>
+                    <Fields keys={sec.keys} />
+                </section>
+            ))}
         </div>
     );
 }

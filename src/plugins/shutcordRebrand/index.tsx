@@ -428,9 +428,15 @@ const statusIds = new WeakMap<Element, { src: string; id?: string }>();
 
 const DOT_KIND: Record<string, string> = { online: "online", idle: "idle", dnd: "dnd", offline: "offline", invisible: "offline", streaming: "streaming" };
 
+let statusesClean = false;
 function applyStatuses() {
     const any = settings.store.customStatus && hasShutcordStatuses();
     const flat = settings.store.flatStatus;
+    // nothing to draw: clean up once, then leave the page alone
+    if (!any && !flat) {
+        if (statusesClean) return;
+        statusesClean = true;
+    } else statusesClean = false;
     document.querySelectorAll<HTMLElement>('[class*="wrapper_"][role="img"]').forEach(w => {
         // an avatar with a status dot has a masked rectangle in its svg (not the typing indicator)
         const hasDot = flat && !!w.querySelector("svg rect[mask]") && !w.querySelector('svg rect[mask*="status-typing"]');
@@ -660,6 +666,8 @@ function applyMasks() {
     }
     // a flat status needs no hole, so CSS shapes the avatar itself (see applyAvatars) and nothing in Discord's masks is touched
     if (r != null && flatStatus) return;
+    // default shape and a normal status: nothing to change, so the page is not searched at all
+    if (r == null && !flatStatus) return;
 
     document.querySelectorAll("mask").forEach(mask => {
         const id = mask.id || "";
@@ -787,6 +795,16 @@ function restoreBanner(el: HTMLElement) {
     el.removeAttribute("data-sc-bn");
     delete el.dataset.scBnSig;
     ["--sc-bn-r", "--sc-bn-x", "--sc-bn-y", "--sc-bn-img"].forEach(k => el.style.removeProperty(k));
+}
+
+let fixFrame = 0;
+function scheduleFix() {
+    fixFrame ||= requestAnimationFrame(() => {
+        fixFrame = 0;
+        applyMasks();
+        applyStatuses();
+        fixTooltip();
+    });
 }
 
 function applyAll() {
@@ -1117,6 +1135,7 @@ export default definePlugin({
         document.addEventListener("mouseover", onPeek, true);
         document.addEventListener("click", onEditClick, true);
         menuObserver = new MutationObserver(muts => {
+            if (!settings.store.editDots && !settings.store.customStatus) return;
             for (const m of muts) {
                 for (const n of m.addedNodes) {
                     if (!(n instanceof HTMLElement)) continue;
@@ -1140,21 +1159,19 @@ export default definePlugin({
         });
         editorObserver.observe(document.body, { childList: true, subtree: true });
         // Discord redraws avatar masks (a status change, scrolling the member list): redo them before the next paint so the shape never flashes back
-        maskObserver = new MutationObserver(() => {
-            applyMasks();
-            applyStatuses();
-            fixTooltip();
-        });
+        // one pass per frame, no matter how many changes Discord makes (every message, every scroll step)
+        maskObserver = new MutationObserver(scheduleFix);
         maskObserver.observe(document.body, { childList: true, subtree: true });
         addEditorToggles(document);
         applyAll();
         questTimer = setInterval(applyQuests, 3000);
         maskTimer = setInterval(() => {
+            if (document.hidden) return;
             applyMasks();
             applyBanners();
             applyStatuses();
             if (settings.store.editorDrawer) addEditorToggles(document);
-        }, 600);
+        }, 1500);
         bannerObserver = new MutationObserver(muts => {
             const hit = muts.some(m =>
                 m.type === "attributes"
@@ -1177,6 +1194,8 @@ export default definePlugin({
         setPeek(null);
         maskObserver?.disconnect();
         maskObserver = undefined;
+        cancelAnimationFrame(fixFrame);
+        fixFrame = 0;
         document.removeEventListener("mousemove", onDotMove, true);
         document.removeEventListener("mouseout", onDotOut, true);
         cancelAnimationFrame(tipFrame);

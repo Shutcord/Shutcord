@@ -30,6 +30,7 @@ import { classNameFactory } from "@utils/css";
 import { proxyLazy } from "@utils/lazy";
 import { Margins } from "@utils/margins";
 import { classes } from "@utils/misc";
+import { openRebrandSettings } from "@utils/shutcordSettingsLink";
 import { OptionType, Plugin, PluginTag } from "@utils/types";
 import { RenderModalProps, User } from "@vencord/discord-types";
 import { findCssClassesLazy } from "@webpack";
@@ -268,6 +269,9 @@ export default function PluginModal({ plugin, onRestartNeeded, onClose, transiti
 }
 
 export function openPluginModal(plugin: Plugin, onRestartNeeded?: (pluginName: string, key: string) => void) {
+    // Shutcord Rebrand has its own pages in the Shutcord settings window instead of a popup
+    if (plugin.name === "ShutcordRebrand" && openRebrandSettings()) return;
+
     openModal(modalProps => (
         <PluginModal
             {...modalProps}

@@ -16,9 +16,11 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { isPluginEnabled } from "@api/PluginManager";
 import { definePluginSettings } from "@api/Settings";
 import { BackupRestoreIcon, BadgeIcon, CloudIcon, MainSettingsIcon, PaintbrushIcon, PatchHelperIcon, PlaceholderIcon, PluginsIcon, UpdaterIcon, VesktopSettingsIcon } from "@components/Icons";
 import { BackupAndRestoreTab, CloudTab, CustomBadgesTab, EnabledPluginsTab, PatchHelperTab, PluginsTab, ShutcordTab, ThemesTab, UpdaterTab } from "@components/settings/tabs";
+import { RebrandTab } from "@plugins/shutcordSettings/RebrandTab";
 import { Devs } from "@utils/constants";
 import { isTruthy } from "@utils/guards";
 import { shouldShowContributorBadge } from "@utils/misc";
@@ -270,6 +272,22 @@ export default definePlugin({
         }
 
         layout.splice(idx, 0, shutcordSection);
+
+        // Shutcord Rebrand gets a category of its own under the Shutcord one
+        if (isPluginEnabled("ShutcordRebrand")) {
+            layout.splice(idx + 1, 0, {
+                key: "shutcord_rebrand_section",
+                type: LayoutTypes.SECTION,
+                useTitle: () => "Shutcord Rebrand",
+                buildLayout: () => [buildEntry({
+                    key: "shutcord_rebrand",
+                    title: "Rebrand",
+                    panelTitle: "Shutcord Rebrand",
+                    Component: RebrandTab,
+                    Icon: PaintbrushIcon
+                })]
+            } as SettingsLayoutNode);
+        }
 
         return layout;
     },
