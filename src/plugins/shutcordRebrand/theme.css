@@ -593,7 +593,7 @@ html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([cl
 html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="content_"][class*="mobileNavigationOpen"], html:not(#sc)[data-sc-glass="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) [class*="content_"] { background-color: rgba(255, 255, 255, .025) !important; }
 
 /* settings window: blur the app behind it (a filter on the app layer cannot be broken by a parent's opacity, unlike backdrop-filter) */
-html:not(#sc)[data-sc-glass="on"]:has([class*="container_"][class*="modal_"]:has([class*="modalContentInner_"])) [class*="baseLayer_"] {
+html:not(#sc)[data-sc-glass="on"]:has([class*="modalContentInner_"]) [class*="baseLayer_"] {
     filter: blur(min(var(--sc-blur, 16px), 14px)) brightness(.7) saturate(1.2);
     transition: filter .2s ease;
 }
