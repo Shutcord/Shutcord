@@ -61,6 +61,20 @@ export function ShutcordHome() {
                     />
                     {s.glass && (
                         <div className="sc-home-slider">
+                            <span>Blur</span>
+                            <Slider
+                                markers={[0, 6, 12, 18, 24]}
+                                minValue={0}
+                                maxValue={24}
+                                initialValue={s.glassBlur ?? 14}
+                                onValueChange={(v: number) => set("glassBlur", Math.round(v))}
+                                onValueRender={(v: number) => `${Math.round(v)}px`}
+                                stickToMarkers={false}
+                            />
+                        </div>
+                    )}
+                    {s.glass && (
+                        <div className="sc-home-slider">
                             <span>Strength</span>
                             <Slider
                                 markers={[0, 25, 50, 75, 100]}

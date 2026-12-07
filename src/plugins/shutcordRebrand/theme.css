@@ -717,3 +717,19 @@ html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has(
 html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .26); background-clip: content-box; border: 3px solid transparent; }
 
 html[data-sc-motion="off"] html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) * { transition: none !important; }
+
+/* floating sidebar: an inset rounded panel instead of a full-height column */
+html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside[class*="sidebar_"] {
+    box-sizing: border-box;
+    flex: none;
+    align-self: stretch;
+    margin: 12px 0 12px 12px;
+    border: 1px solid var(--sc-line-strong) !important;
+    border-radius: calc(var(--sc-radius, 12px) + 4px);
+    background-color: color-mix(in srgb, var(--sc-bg-3) 70%, transparent) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 10px 30px rgba(0, 0, 0, .3);
+    overflow: hidden auto;
+}
+html:not(#sc)[data-sc-glass="on"] html:not(#sc)[data-sc-settings="on"] [class*="container_"][class*="modal_"]:has([class*="modalContentInner_"]) aside[class*="sidebar_"] {
+    background-color: color-mix(in srgb, var(--sc-bg-3) max(var(--sc-gl-fill, 50%), 35%), transparent) !important;
+}
