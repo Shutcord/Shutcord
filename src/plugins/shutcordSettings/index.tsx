@@ -156,12 +156,17 @@ export default definePlugin({
     description: "A custom Shutcord settings window with its own sidebar, search, animations and glass",
     tags: ["Appearance"],
     authors: [Devs.Shutcord],
-    enabledByDefault: true,
+    // always on, so Discord's own entries can hand over to the window (the "enabled" setting still switches it off)
+    required: true,
     settings,
 
     start() {
         enableStyle(style);
-        setSettingsOpener(openShutcordSettings);
+        setSettingsOpener(tab => {
+            if (!settings.store.enabled) return false;
+            openShutcordSettings(tab);
+            return true;
+        });
         document.addEventListener("click", pick, true);
         document.addEventListener("keydown", onKeyTab, true);
     },

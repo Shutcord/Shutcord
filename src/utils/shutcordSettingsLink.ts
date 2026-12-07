@@ -17,15 +17,18 @@
 */
 
 /** The custom Shutcord settings window registers itself here so plugin buttons can open it without importing it. */
-let opener: ((tab?: string) => void) | null = null;
+let opener: ((tab?: string) => boolean) | null = null;
 
-export function setSettingsOpener(fn: ((tab?: string) => void) | null) {
+export function setSettingsOpener(fn: ((tab?: string) => boolean) | null) {
     opener = fn;
 }
 
-/** Opens the Shutcord Rebrand pages in the custom settings window. False when the window is not available. */
+/** Opens a page of the custom settings window. False when the window is not available or switched off. */
+export function openShutcordTab(tab?: string) {
+    return opener ? opener(tab) : false;
+}
+
+/** Opens the Shutcord Rebrand pages in the custom settings window. */
 export function openRebrandSettings(tab = "rebrand") {
-    if (!opener) return false;
-    opener(tab);
-    return true;
+    return openShutcordTab(tab);
 }

@@ -24,6 +24,7 @@ import { RebrandTab } from "@plugins/shutcordSettings/RebrandTab";
 import { Devs } from "@utils/constants";
 import { isTruthy } from "@utils/guards";
 import { shouldShowContributorBadge } from "@utils/misc";
+import { openShutcordTab } from "@utils/shutcordSettingsLink";
 import { getTierSlots } from "@utils/sponsorState";
 import definePlugin, { IconProps, OptionType } from "@utils/types";
 import { waitFor } from "@webpack";
@@ -79,6 +80,21 @@ interface EntryOptions {
 interface SettingsLayoutBuilder {
     key?: string;
     buildLayout(): SettingsLayoutNode[];
+}
+
+/** Discord's entries for the Shutcord pages hand over to the custom settings window; the page itself only shows if the window is not available. */
+const viaWindowCache = new Map<string, ComponentType<{}>>();
+function viaWindow(windowKey: string, Component: ComponentType<{}>): ComponentType<{}> {
+    let wrapped = viaWindowCache.get(windowKey);
+    if (!wrapped) {
+        wrapped = function ViaWindow() {
+            const [opened, setOpened] = React.useState<boolean | null>(null);
+            React.useEffect(() => setOpened(openShutcordTab(windowKey)), []);
+            return opened === false ? <Component /> : null;
+        };
+        viaWindowCache.set(windowKey, wrapped);
+    }
+    return wrapped;
 }
 
 const settings = definePluginSettings({
@@ -176,51 +192,51 @@ export default definePlugin({
                 key: "shutcord_main",
                 title: "Shutcord",
                 panelTitle: "Shutcord Settings",
-                Component: ShutcordTab,
+                Component: viaWindow("main", ShutcordTab),
                 Icon: MainSettingsIcon
             }),
             buildEntry({
                 key: "shutcord_plugins",
                 title: "Plugins",
-                Component: PluginsTab,
+                Component: viaWindow("plugins", PluginsTab),
                 Icon: PluginsIcon
             }),
             buildEntry({
                 key: "shutcord_enabled_plugins",
                 title: "Enabled Plugins",
-                Component: EnabledPluginsTab,
+                Component: viaWindow("enabled", EnabledPluginsTab),
                 Icon: PluginsIcon
             }),
             buildEntry({
                 key: "shutcord_themes",
                 title: "Themes",
-                Component: ThemesTab,
+                Component: viaWindow("themes", ThemesTab),
                 Icon: PaintbrushIcon
             }),
             (getTierSlots(UserStore.getCurrentUser()?.id) > 0 || shouldShowContributorBadge(UserStore.getCurrentUser()?.id ?? "")) && buildEntry({
                 key: "shutcord_custom_badges",
                 title: "Badges",
-                Component: CustomBadgesTab,
+                Component: viaWindow("badges", CustomBadgesTab),
                 Icon: BadgeIcon
             }),
             !IS_UPDATER_DISABLED && UpdaterTab && buildEntry({
                 key: "shutcord_updater",
                 title: "Updater",
                 panelTitle: "Shutcord Updater",
-                Component: UpdaterTab,
+                Component: viaWindow("updater", UpdaterTab),
                 Icon: UpdaterIcon
             }),
             buildEntry({
                 key: "shutcord_cloud",
                 title: "Cloud",
                 panelTitle: "Shutcord Cloud",
-                Component: CloudTab,
+                Component: viaWindow("cloud", CloudTab),
                 Icon: CloudIcon
             }),
             buildEntry({
                 key: "shutcord_backup_restore",
                 title: "Backup & Restore",
-                Component: BackupAndRestoreTab,
+                Component: viaWindow("backup", BackupAndRestoreTab),
                 Icon: BackupRestoreIcon
             }),
             !IS_STANDALONE && PatchHelperTab && buildEntry({
@@ -283,7 +299,7 @@ export default definePlugin({
                     key: "shutcord_rebrand",
                     title: "Rebrand",
                     panelTitle: "Shutcord Rebrand",
-                    Component: RebrandTab,
+                    Component: viaWindow("rebrand", RebrandTab),
                     Icon: PaintbrushIcon
                 })]
             } as SettingsLayoutNode);
