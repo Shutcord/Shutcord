@@ -16,6 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 
+import { isPluginEnabled } from "@api/PluginManager";
 import { definePluginSettings } from "@api/Settings";
 import { disableStyle, enableStyle } from "@api/Styles";
 import { BackupRestoreIcon, BadgeIcon, CloudIcon, MainSettingsIcon, PaintbrushIcon, PluginsIcon, UpdaterIcon } from "@components/Icons";
@@ -29,6 +30,7 @@ import { createRoot, UserStore } from "@webpack/common";
 import type { ComponentType } from "react";
 
 import style from "./style.css?managed";
+import { RebrandTab } from "./RebrandTab";
 import { SettingsWindow, WindowTab } from "./Window";
 
 const settings = definePluginSettings({
@@ -43,6 +45,7 @@ function tabs(): WindowTab[] {
     const id = UserStore.getCurrentUser()?.id ?? "";
     const list: (WindowTab | false)[] = [
         { key: "main", group: "Shutcord", title: "Shutcord", Component: ShutcordTab, Icon: MainSettingsIcon },
+        isPluginEnabled("ShutcordRebrand") && { key: "rebrand", group: "Shutcord", title: "Rebrand", Component: RebrandTab, Icon: PaintbrushIcon },
         { key: "plugins", group: "Extend", title: "Plugins", Component: PluginsTab, Icon: PluginsIcon },
         { key: "enabled", group: "Extend", title: "Enabled Plugins", Component: EnabledPluginsTab, Icon: PluginsIcon },
         { key: "themes", group: "Extend", title: "Themes", Component: ThemesTab, Icon: PaintbrushIcon },
